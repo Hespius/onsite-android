@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_presence">Presenças registradas</string>
+    <string name="channel_presence_description">Quando um dia no escritório é contabilizado</string>
+    <string name="channel_schedule">Meta em risco</string>
+    <string name="channel_schedule_description">Quando a meta do período precisa de atenção</string>
+
+    <string name="presence_title">Presença registrada hoje</string>
+    <string name="presence_text_goal">%1$d de %2$d no período</string>
+    <string name="presence_text_goal_met">%1$d de %2$d: meta batida ✓</string>
+    <string name="presence_text_no_goal">%1$d idas neste mês</string>
+
+    <string name="behind_title">Atenção à meta</string>
+    <plurals name="behind_text">
+        <item quantity="one">Falta %1$d ida e restam %2$d dias úteis</item>
+        <item quantity="many">Faltam %1$d idas e restam %2$d dias úteis</item>
+        <item quantity="other">Faltam %1$d idas e restam %2$d dias úteis</item>
+    </plurals>
+</resources>

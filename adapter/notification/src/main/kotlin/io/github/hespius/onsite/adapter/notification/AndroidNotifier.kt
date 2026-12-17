@@ -1,0 +1,95 @@
+package io.github.hespius.onsite.adapter.notification
+
+import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.content.Context
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import io.github.hespius.onsite.domain.port.output.Notifier
+import java.time.LocalDate
+import javax.inject.Inject
+
+/** Driven adapter: Android notifications. Silently does nothing when notifications are not allowed. */
+class AndroidNotifier
+    @Inject
+    constructor(
+        private val context: Context,
+    ) : Notifier {
+        private val manager = NotificationManagerCompat.from(context)
+
+        override suspend fun presenceRegistered(
+            date: LocalDate,
+            snapshot: ProgressSnapshot,
+        ) {
+            val progress = snapshot.current
+            val target = progress.target
+            val text =
+                when {
+                    target == null -> context.getString(R.string.presence_text_no_goal, snapshot.attendedThisMonth)
+                    progress.isGoalMet -> context.getString(R.string.presence_text_goal_met, progress.attendedDays, target)
+                    else -> context.getString(R.string.presence_text_goal, progress.attendedDays, target)
+                }
+            notify(CHANNEL_PRESENCE, ID_PRESENCE, context.getString(R.string.presence_title), text)
+        }
+
+        override suspend fun behindSchedule(
+            snapshot: ProgressSnapshot,
+            remainingWorkdays: Int,
+        ) {
+            val needed = snapshot.current.remaining ?: return
+            val text = context.resources.getQuantityString(R.plurals.behind_text, needed, needed, remainingWorkdays)
+            notify(CHANNEL_SCHEDULE, ID_SCHEDULE, context.getString(R.string.behind_title), text)
+        }
+
+        @SuppressLint("MissingPermission") // checked through areNotificationsEnabled()
+        private fun notify(
+            channel: String,
+            id: Int,
+            title: String,
+            text: String,
+        ) {
+            if (!manager.areNotificationsEnabled()) return
+            ensureChannels()
+            val notification =
+                NotificationCompat
+                    .Builder(context, channel)
+                    .setSmallIcon(R.drawable.ic_stat_onsite)
+                    .setContentTitle(title)
+                    .setContentText(text)
+                    .setAutoCancel(true)
+                    .setContentIntent(openApp())
+                    .build()
+            manager.notify(id, notification)
+        }
+
+        private fun ensureChannels() {
+            manager.createNotificationChannelsCompat(
+                listOf(
+                    NotificationChannelCompat
+                        .Builder(CHANNEL_PRESENCE, NotificationManagerCompat.IMPORTANCE_LOW)
+                        .setName(context.getString(R.string.channel_presence))
+                        .setDescription(context.getString(R.string.channel_presence_description))
+                        .build(),
+                    NotificationChannelCompat
+                        .Builder(CHANNEL_SCHEDULE, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                        .setName(context.getString(R.string.channel_schedule))
+                        .setDescription(context.getString(R.string.channel_schedule_description))
+                        .build(),
+                ),
+            )
+        }
+
+        private fun openApp(): PendingIntent? =
+            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+                PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            }
+
+        private companion object {
+            const val CHANNEL_PRESENCE = "presence"
+            const val CHANNEL_SCHEDULE = "schedule"
+            const val ID_PRESENCE = 1
+            const val ID_SCHEDULE = 2
+        }
+    }
