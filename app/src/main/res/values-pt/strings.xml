@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Onsite</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Início</string>
+    <string name="nav_calendar">Calendário</string>
+    <string name="nav_goals">Metas</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Home -->
+    <string name="home_this_week">Esta semana</string>
+    <string name="home_remaining">faltam %1$d</string>
+    <string name="home_goal_met">Meta batida ✓</string>
+    <string name="home_no_goal">Nenhuma meta definida</string>
+    <string name="home_set_goal">Definir meta</string>
+    <string name="home_month_total">%1$d idas neste mês</string>
+    <string name="home_vacation_adjusted">Meta reduzida de %1$d por causa de %2$d dias de férias</string>
+    <string name="home_history">Histórico</string>
+    <string name="home_history_empty">Os períodos anteriores aparecem aqui.</string>
+    <string name="home_week_of">Semana de %1$s</string>
+    <string name="home_setup_title">Termine a configuração</string>
+    <string name="home_setup_text">O Onsite precisa do local do escritório e de algumas permissões para contar as idas automaticamente.</string>
+    <string name="home_setup_action">Abrir ajustes</string>
+
+    <!-- Calendar -->
+    <string name="calendar_previous">Mês anterior</string>
+    <string name="calendar_next">Próximo mês</string>
+    <string name="calendar_mark_vacation">Marcar férias</string>
+    <string name="calendar_legend_auto">Detectada</string>
+    <string name="calendar_legend_manual">Manual</string>
+    <string name="calendar_legend_vacation">Férias</string>
+    <string name="calendar_legend_absence">Folga</string>
+    <string name="calendar_month_count">%1$d idas neste mês</string>
+    <string name="day_attended">Fui ao escritório</string>
+    <string name="day_not_attended">Não fui</string>
+    <string name="day_vacation">Férias</string>
+    <string name="day_absence">Folga / feriado</string>
+    <string name="day_clear">Limpar</string>
+    <string name="day_status_auto">Detectada automaticamente</string>
+    <string name="day_status_manual">Adicionada manualmente</string>
+    <string name="day_status_removed">Removida manualmente</string>
+    <string name="day_status_vacation">Férias</string>
+    <string name="day_status_absence">Folga</string>
+    <string name="day_status_none">Nada registrado</string>
+    <string name="vacation_range_title">Dias de férias</string>
+
+    <!-- Goals -->
+    <string name="goals_explanation">Uma meta vale a partir da data de início, incluindo o mês ou a semana inteira em que ela começa.</string>
+    <string name="goals_empty">Nenhuma meta ainda. Adicione uma, por exemplo 8 idas por mês.</string>
+    <string name="goals_add">Adicionar meta</string>
+    <string name="goals_per_month">%1$d por mês</string>
+    <string name="goals_per_week">%1$d por semana</string>
+    <string name="goals_since">desde %1$s</string>
+    <string name="goals_in_force">vigente</string>
+    <string name="goals_delete">Excluir meta</string>
+    <string name="goals_cadence_monthly">Mensal</string>
+    <string name="goals_cadence_weekly">Semanal</string>
+    <string name="goals_target">Idas</string>
+    <string name="goals_start">Começa em %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_office">Escritório</string>
+    <string name="settings_office_not_set">O local do escritório ainda não foi definido. Use esta opção quando estiver no escritório.</string>
+    <string name="settings_office_set">%1$.5f, %2$.5f</string>
+    <string name="settings_use_current_location">Usar minha localização atual</string>
+    <string name="settings_locating">Localizando…</string>
+    <string name="settings_location_failed">Não foi possível obter a localização. Verifique se a localização está ligada.</string>
+    <string name="settings_radius">Raio: %1$d m</string>
+    <string name="settings_save_radius">Salvar raio</string>
+    <string name="settings_clear_office">Remover escritório</string>
+    <string name="settings_health">Saúde da detecção</string>
+    <string name="settings_health_ok">Tudo certo para a detecção automática.</string>
+    <string name="health_location">Localização</string>
+    <string name="health_location_hint">Necessária para saber quando você está no escritório.</string>
+    <string name="health_background">Localização o tempo todo</string>
+    <string name="health_background_hint">Escolha “Permitir o tempo todo” para a detecção funcionar com o app fechado.</string>
+    <string name="health_notifications">Notificações</string>
+    <string name="health_notifications_hint">Para avisar quando uma ida for registrada.</string>
+    <string name="health_battery">Bateria sem restrições</string>
+    <string name="health_battery_hint">Em celulares Samsung a detecção pode atrasar ou falhar sem isso.</string>
+    <string name="health_grant">Permitir</string>
+    <string name="settings_notifications">Notificações</string>
+    <string name="settings_notify_presence">Quando uma ida for registrada</string>
+    <string name="settings_notify_behind">Quando a meta estiver em risco</string>
+    <string name="settings_behind_time">Verificar todo dia útil às %1$s</string>
+    <string name="settings_privacy">Sua localização nunca sai deste celular: o Onsite não tem acesso à internet nem backup.</string>
+
+    <string name="ok">OK</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Salvar</string>
+</resources>

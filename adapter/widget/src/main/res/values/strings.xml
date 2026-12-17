@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Onsite</string>
+    <string name="widget_description">Office visits in the current period</string>
+    <string name="widget_this_week">This week</string>
+    <string name="widget_remaining">%1$d to go</string>
+    <string name="widget_goal_met">Goal met ✓</string>
+    <string name="widget_month_total">%1$d this month</string>
+    <string name="widget_no_goal">visits this month</string>
+    <string name="widget_open_app">Open Onsite to start</string>
+</resources>

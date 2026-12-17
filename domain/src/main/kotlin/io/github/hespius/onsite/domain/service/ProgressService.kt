@@ -1,0 +1,53 @@
+package io.github.hespius.onsite.domain.service
+
+import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.Period
+import io.github.hespius.onsite.domain.model.PeriodProgress
+import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import io.github.hespius.onsite.domain.policy.ProgressCalculator
+import io.github.hespius.onsite.domain.port.input.RefreshProgress
+import io.github.hespius.onsite.domain.port.output.DayRecordRepository
+import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.ProgressPublisher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import java.time.Clock
+import java.time.LocalDate
+
+/** Shared by the use cases: computes progress from the repositories and publishes it. */
+class ProgressService(
+    private val days: DayRecordRepository,
+    private val rules: GoalRuleRepository,
+    private val publisher: ProgressPublisher,
+    private val clock: Clock,
+    private val calculator: ProgressCalculator = ProgressCalculator(),
+) : RefreshProgress {
+    fun today(): LocalDate = LocalDate.now(clock)
+
+    fun observe(): Flow<ProgressSnapshot> = combine(days.observeAll(), rules.observeAll()) { d, r -> snapshot(today(), r, d) }
+
+    fun observeHistory(count: Int): Flow<List<PeriodProgress>> =
+        combine(days.observeAll(), rules.observeAll()) { d, r ->
+            calculator.history(today(), r, d, count)
+        }
+
+    suspend fun snapshot(): ProgressSnapshot = snapshot(today(), rules.getAll(), days.getAll())
+
+    /** Computes the current snapshot, pushes it to the widget and returns it. */
+    suspend fun publish(): ProgressSnapshot = snapshot().also { publisher.publish(it) }
+
+    override suspend fun refresh() {
+        publish()
+    }
+
+    private fun snapshot(
+        today: LocalDate,
+        rules: List<GoalRule>,
+        records: List<DayRecord>,
+    ) = ProgressSnapshot(
+        today = today,
+        current = calculator.progressFor(today, rules, records),
+        attendedThisMonth = calculator.attendedIn(Period.Month(java.time.YearMonth.from(today)), records),
+    )
+}

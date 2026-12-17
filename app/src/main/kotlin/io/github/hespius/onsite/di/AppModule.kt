@@ -1,0 +1,142 @@
+package io.github.hespius.onsite.di
+
+import android.content.Context
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.github.hespius.onsite.adapter.location.PlayServicesGeofenceRegistrar
+import io.github.hespius.onsite.adapter.notification.AndroidNotifier
+import io.github.hespius.onsite.adapter.persistence.PersistenceAdapter
+import io.github.hespius.onsite.adapter.widget.GlanceProgressPublisher
+import io.github.hespius.onsite.domain.policy.DailyPresencePolicy
+import io.github.hespius.onsite.domain.port.input.CheckSchedule
+import io.github.hespius.onsite.domain.port.input.ConfigureOffice
+import io.github.hespius.onsite.domain.port.input.EditDay
+import io.github.hespius.onsite.domain.port.input.ManageGoalRules
+import io.github.hespius.onsite.domain.port.input.ManagePreferences
+import io.github.hespius.onsite.domain.port.input.ObserveDays
+import io.github.hespius.onsite.domain.port.input.ObserveProgress
+import io.github.hespius.onsite.domain.port.input.RecordOfficeTransition
+import io.github.hespius.onsite.domain.port.input.RefreshProgress
+import io.github.hespius.onsite.domain.port.output.DayRecordRepository
+import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
+import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.Notifier
+import io.github.hespius.onsite.domain.port.output.OfficeRepository
+import io.github.hespius.onsite.domain.port.output.PreferencesRepository
+import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
+import io.github.hespius.onsite.domain.port.output.ProgressPublisher
+import io.github.hespius.onsite.domain.service.ProgressService
+import io.github.hespius.onsite.domain.usecase.CheckScheduleService
+import io.github.hespius.onsite.domain.usecase.ConfigureOfficeService
+import io.github.hespius.onsite.domain.usecase.EditDayService
+import io.github.hespius.onsite.domain.usecase.ManageGoalRulesService
+import io.github.hespius.onsite.domain.usecase.ManagePreferencesService
+import io.github.hespius.onsite.domain.usecase.ObserveDaysService
+import io.github.hespius.onsite.domain.usecase.ObserveProgressService
+import io.github.hespius.onsite.domain.usecase.RecordOfficeTransitionService
+import java.time.Clock
+import javax.inject.Singleton
+
+/**
+ * Composition root: the only place where driven ports meet their adapters.
+ * The domain itself carries no framework annotations, so its services are built here by hand.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object InfrastructureModule {
+    @Provides
+    fun context(
+        @ApplicationContext context: Context,
+    ): Context = context
+
+    @Provides
+    @Singleton
+    fun clock(): Clock = Clock.systemDefaultZone()
+
+    @Provides
+    @Singleton
+    fun persistence(context: Context): PersistenceAdapter = PersistenceAdapter(context)
+
+    @Provides fun days(p: PersistenceAdapter): DayRecordRepository = p.days
+
+    @Provides fun rules(p: PersistenceAdapter): GoalRuleRepository = p.rules
+
+    @Provides fun sessions(p: PersistenceAdapter): PresenceSessionRepository = p.sessions
+
+    @Provides fun office(p: PersistenceAdapter): OfficeRepository = p.office
+
+    @Provides fun preferences(p: PersistenceAdapter): PreferencesRepository = p.preferences
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+interface OutputPortModule {
+    @Binds fun geofence(impl: PlayServicesGeofenceRegistrar): GeofenceRegistrar
+
+    @Binds fun notifier(impl: AndroidNotifier): Notifier
+
+    @Binds fun publisher(impl: GlanceProgressPublisher): ProgressPublisher
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object InputPortModule {
+    @Provides
+    @Singleton
+    fun progressService(
+        days: DayRecordRepository,
+        rules: GoalRuleRepository,
+        publisher: ProgressPublisher,
+        clock: Clock,
+    ) = ProgressService(days, rules, publisher, clock)
+
+    @Provides fun refreshProgress(progress: ProgressService): RefreshProgress = progress
+
+    @Provides
+    fun recordOfficeTransition(
+        sessions: PresenceSessionRepository,
+        days: DayRecordRepository,
+        preferences: PreferencesRepository,
+        notifier: Notifier,
+        progress: ProgressService,
+        clock: Clock,
+    ): RecordOfficeTransition = RecordOfficeTransitionService(sessions, days, preferences, notifier, progress, DailyPresencePolicy(), clock)
+
+    @Provides fun observeProgress(progress: ProgressService): ObserveProgress = ObserveProgressService(progress)
+
+    @Provides fun observeDays(days: DayRecordRepository): ObserveDays = ObserveDaysService(days)
+
+    @Provides
+    fun editDay(
+        days: DayRecordRepository,
+        progress: ProgressService,
+        clock: Clock,
+    ): EditDay = EditDayService(days, progress, clock)
+
+    @Provides
+    fun manageGoalRules(
+        rules: GoalRuleRepository,
+        progress: ProgressService,
+    ): ManageGoalRules = ManageGoalRulesService(rules, progress)
+
+    @Provides
+    fun configureOffice(
+        office: OfficeRepository,
+        geofence: GeofenceRegistrar,
+    ): ConfigureOffice = ConfigureOfficeService(office, geofence)
+
+    @Provides fun managePreferences(preferences: PreferencesRepository): ManagePreferences = ManagePreferencesService(preferences)
+
+    @Provides
+    fun checkSchedule(
+        days: DayRecordRepository,
+        preferences: PreferencesRepository,
+        notifier: Notifier,
+        progress: ProgressService,
+        clock: Clock,
+    ): CheckSchedule = CheckScheduleService(days, preferences, notifier, progress, clock)
+}

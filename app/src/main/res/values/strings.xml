@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Onsite</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_goals">Goals</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="home_this_week">This week</string>
+    <string name="home_remaining">%1$d to go</string>
+    <string name="home_goal_met">Goal met ✓</string>
+    <string name="home_no_goal">No goal set yet</string>
+    <string name="home_set_goal">Set a goal</string>
+    <string name="home_month_total">%1$d visits this month</string>
+    <string name="home_vacation_adjusted">Target lowered from %1$d because of %2$d vacation days</string>
+    <string name="home_history">History</string>
+    <string name="home_history_empty">Past periods will show up here.</string>
+    <string name="home_week_of">Week of %1$s</string>
+    <string name="home_setup_title">Finish the setup</string>
+    <string name="home_setup_text">Onsite needs the office location and a few permissions to count visits automatically.</string>
+    <string name="home_setup_action">Open settings</string>
+
+    <!-- Calendar -->
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_mark_vacation">Mark vacation</string>
+    <string name="calendar_legend_auto">Detected</string>
+    <string name="calendar_legend_manual">Added by hand</string>
+    <string name="calendar_legend_vacation">Vacation</string>
+    <string name="calendar_legend_absence">Day off</string>
+    <string name="calendar_month_count">%1$d visits in this month</string>
+    <string name="day_attended">I went to the office</string>
+    <string name="day_not_attended">I did not go</string>
+    <string name="day_vacation">Vacation</string>
+    <string name="day_absence">Day off / holiday</string>
+    <string name="day_clear">Clear</string>
+    <string name="day_status_auto">Detected automatically</string>
+    <string name="day_status_manual">Added by hand</string>
+    <string name="day_status_removed">Removed by hand</string>
+    <string name="day_status_vacation">Vacation</string>
+    <string name="day_status_absence">Day off</string>
+    <string name="day_status_none">Nothing recorded</string>
+    <string name="vacation_range_title">Vacation days</string>
+
+    <!-- Goals -->
+    <string name="goals_explanation">A goal applies from its start date on, including the whole month or week in which it starts.</string>
+    <string name="goals_empty">No goal yet. Add one, e.g. 8 visits per month.</string>
+    <string name="goals_add">Add goal</string>
+    <string name="goals_per_month">%1$d per month</string>
+    <string name="goals_per_week">%1$d per week</string>
+    <string name="goals_since">since %1$s</string>
+    <string name="goals_in_force">in force</string>
+    <string name="goals_delete">Delete goal</string>
+    <string name="goals_cadence_monthly">Monthly</string>
+    <string name="goals_cadence_weekly">Weekly</string>
+    <string name="goals_target">Visits</string>
+    <string name="goals_start">Starts on %1$s</string>
+
+    <!-- Settings -->
+    <string name="settings_office">Office</string>
+    <string name="settings_office_not_set">The office location is not set yet. Use this while you are at the office.</string>
+    <string name="settings_office_set">%1$.5f, %2$.5f</string>
+    <string name="settings_use_current_location">Use my current location</string>
+    <string name="settings_locating">Locating…</string>
+    <string name="settings_location_failed">Could not get the location. Check that location is on.</string>
+    <string name="settings_radius">Radius: %1$d m</string>
+    <string name="settings_save_radius">Save radius</string>
+    <string name="settings_clear_office">Remove office</string>
+    <string name="settings_health">Detection health</string>
+    <string name="settings_health_ok">Everything is set for automatic detection.</string>
+    <string name="health_location">Location</string>
+    <string name="health_location_hint">Needed to know when you are at the office.</string>
+    <string name="health_background">Location all the time</string>
+    <string name="health_background_hint">Choose “Allow all the time” so detection works with the app closed.</string>
+    <string name="health_notifications">Notifications</string>
+    <string name="health_notifications_hint">To tell you when a visit is registered.</string>
+    <string name="health_battery">Unrestricted battery</string>
+    <string name="health_battery_hint">Samsung phones may delay or drop detection otherwise.</string>
+    <string name="health_grant">Allow</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notify_presence">When a visit is registered</string>
+    <string name="settings_notify_behind">When the goal is at risk</string>
+    <string name="settings_behind_time">Check every workday at %1$s</string>
+    <string name="settings_privacy">Your location never leaves this phone: Onsite has no internet access and no backup.</string>
+
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_presence">Visits registered</string>
+    <string name="channel_presence_description">When a day at the office is counted</string>
+    <string name="channel_schedule">Goal at risk</string>
+    <string name="channel_schedule_description">When the goal of the period needs attention</string>
+
+    <string name="presence_title">Visit registered today</string>
+    <string name="presence_text_goal">%1$d of %2$d in this period</string>
+    <string name="presence_text_goal_met">%1$d of %2$d: goal met ✓</string>
+    <string name="presence_text_no_goal">%1$d visits this month</string>
+
+    <string name="behind_title">Keep an eye on your goal</string>
+    <plurals name="behind_text">
+        <item quantity="one">%1$d more visit needed and %2$d workdays left</item>
+        <item quantity="other">%1$d more visits needed and %2$d workdays left</item>
+    </plurals>
+</resources>

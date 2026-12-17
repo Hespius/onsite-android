@@ -1,0 +1,184 @@
+package io.github.hespius.onsite.domain.fake
+
+import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.NotificationPreferences
+import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.domain.model.PresenceSession
+import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import io.github.hespius.onsite.domain.port.output.DayRecordRepository
+import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
+import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.Notifier
+import io.github.hespius.onsite.domain.port.output.OfficeRepository
+import io.github.hespius.onsite.domain.port.output.PreferencesRepository
+import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
+import io.github.hespius.onsite.domain.port.output.ProgressPublisher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+/** A clock the test can move forward. */
+class MutableClock(
+    var instant: Instant,
+    private val zone: ZoneId,
+) : Clock() {
+    override fun getZone(): ZoneId = zone
+
+    override fun withZone(zone: ZoneId): Clock = MutableClock(instant, zone)
+
+    override fun instant(): Instant = instant
+
+    fun set(
+        date: LocalDate,
+        time: LocalTime,
+    ) {
+        instant = LocalDateTime.of(date, time).atZone(zone).toInstant()
+    }
+
+    companion object {
+        fun at(
+            date: LocalDate,
+            time: LocalTime,
+            zone: ZoneId = ZoneOffset.UTC,
+        ) = MutableClock(LocalDateTime.of(date, time).atZone(zone).toInstant(), zone)
+    }
+}
+
+class InMemoryDayRecordRepository : DayRecordRepository {
+    private val records = MutableStateFlow<Map<LocalDate, DayRecord>>(emptyMap())
+
+    val all: List<DayRecord> get() = records.value.values.sortedBy { it.date }
+
+    override fun observeAll(): Flow<List<DayRecord>> = records.map { it.values.sortedBy(DayRecord::date) }
+
+    override suspend fun getAll(): List<DayRecord> = all
+
+    override suspend fun get(date: LocalDate): DayRecord? = records.value[date]
+
+    override suspend fun upsert(record: DayRecord) {
+        records.value += record.date to record
+    }
+
+    override suspend fun delete(date: LocalDate) {
+        records.value -= date
+    }
+}
+
+class InMemoryGoalRuleRepository : GoalRuleRepository {
+    private val rules = MutableStateFlow<List<GoalRule>>(emptyList())
+    private var nextId = 1L
+
+    override fun observeAll(): Flow<List<GoalRule>> = rules
+
+    override suspend fun getAll(): List<GoalRule> = rules.value
+
+    override suspend fun save(rule: GoalRule) {
+        val stored = if (rule.id == 0L) rule.copy(id = nextId++) else rule
+        rules.value = rules.value.filterNot { it.id == stored.id } + stored
+    }
+
+    override suspend fun delete(id: Long) {
+        rules.value = rules.value.filterNot { it.id == id }
+    }
+}
+
+class InMemoryPresenceSessionRepository : PresenceSessionRepository {
+    val sessions = mutableListOf<PresenceSession>()
+    private var nextId = 1L
+
+    override suspend fun openSession(): PresenceSession? = sessions.lastOrNull { it.exitedAt == null }
+
+    override suspend fun save(session: PresenceSession) {
+        if (session.id == 0L) {
+            sessions += session.copy(id = nextId++)
+        } else {
+            sessions.replaceAll { if (it.id == session.id) session else it }
+        }
+    }
+
+    override suspend fun overlapping(
+        from: Instant,
+        to: Instant,
+    ): List<PresenceSession> = sessions.filter { it.enteredAt < to && (it.exitedAt == null || it.exitedAt > from) }
+}
+
+class InMemoryOfficeRepository(
+    initial: OfficeLocation? = null,
+) : OfficeRepository {
+    private val office = MutableStateFlow(initial)
+
+    override fun observe(): Flow<OfficeLocation?> = office
+
+    override suspend fun get(): OfficeLocation? = office.value
+
+    override suspend fun save(location: OfficeLocation) {
+        office.value = location
+    }
+
+    override suspend fun clear() {
+        office.value = null
+    }
+}
+
+class InMemoryPreferencesRepository(
+    initial: NotificationPreferences = NotificationPreferences(),
+) : PreferencesRepository {
+    private val preferences = MutableStateFlow(initial)
+
+    override fun observe(): Flow<NotificationPreferences> = preferences
+
+    override suspend fun get(): NotificationPreferences = preferences.value
+
+    override suspend fun save(preferences: NotificationPreferences) {
+        this.preferences.value = preferences
+    }
+}
+
+class RecordingNotifier : Notifier {
+    val registered = mutableListOf<LocalDate>()
+    val behind = mutableListOf<Pair<ProgressSnapshot, Int>>()
+
+    override suspend fun presenceRegistered(
+        date: LocalDate,
+        snapshot: ProgressSnapshot,
+    ) {
+        registered += date
+    }
+
+    override suspend fun behindSchedule(
+        snapshot: ProgressSnapshot,
+        remainingWorkdays: Int,
+    ) {
+        behind += snapshot to remainingWorkdays
+    }
+}
+
+class RecordingProgressPublisher : ProgressPublisher {
+    val published = mutableListOf<ProgressSnapshot>()
+
+    override suspend fun publish(snapshot: ProgressSnapshot) {
+        published += snapshot
+    }
+}
+
+class RecordingGeofenceRegistrar : GeofenceRegistrar {
+    var registered: OfficeLocation? = null
+    var registrations = 0
+
+    override suspend fun register(location: OfficeLocation) {
+        registered = location
+        registrations++
+    }
+
+    override suspend fun unregister() {
+        registered = null
+    }
+}
