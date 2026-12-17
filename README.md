@@ -1,0 +1,129 @@
+# Onsite
+
+[![CI](https://github.com/Hespius/onsite-android/actions/workflows/ci.yml/badge.svg)](https://github.com/Hespius/onsite-android/actions/workflows/ci.yml)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Counts your days at the office automatically, and shows the score on your home screen.**
+
+Hybrid work policies say things like "8 days a month at the office" or "3 days a week". Onsite tracks that for you: a geofence notices when you are at the office, a day counts once you have spent an hour there, and a home-screen widget shows `5 / 8` the moment you unlock the phone.
+
+[Leia em português](#português)
+
+## Features
+
+- **Automatic detection**: geofence enter/exit events; time inside is summed per day, so a lunch break does not reset it. One visit per day once it reaches 60 minutes.
+- **Home-screen widget**: progress of the current period, a bar, and "3 to go" or "Goal met ✓". Follows the Material You colors of the phone.
+- **Goals that change over time**: dated rules, e.g. *8 per month* today and *3 per week* from 2028. Each period is judged by the rule of its time.
+- **Vacation-aware**: vacation days lower the target proportionally; holidays and other days off do not.
+- **Calendar**: fix what detection missed, mark vacation ranges and days off; manual marks always win.
+- **Gentle nudges**: a notification when a visit is registered, and a warning on workdays when the goal is at risk.
+- **Private by design**: no internet permission, no account, no backup. Your location history never leaves the phone.
+- English and Brazilian Portuguese.
+
+## Architecture
+
+Hexagonal (ports and adapters), enforced by Gradle modules and by architecture tests.
+
+```mermaid
+flowchart LR
+    subgraph driving[Driving adapters]
+        UI[":app<br/>Compose UI"]
+        GEO[":adapter:location<br/>geofence receiver,<br/>workers"]
+    end
+    subgraph hexagon[":domain — pure Kotlin"]
+        IN([input ports]) --> UC[use cases<br/>+ policies] --> OUT([output ports])
+    end
+    subgraph driven[Driven adapters]
+        DB[":adapter:persistence<br/>Room"]
+        W[":adapter:widget<br/>Glance"]
+        N[":adapter:notification"]
+        GR[":adapter:location<br/>geofence registrar"]
+    end
+    UI --> IN
+    GEO --> IN
+    OUT --> DB
+    OUT --> W
+    OUT --> N
+    OUT --> GR
+```
+
+| Module | Role |
+|---|---|
+| `:domain` | Models, policies (`DailyPresencePolicy`, `GoalSchedule`, `VacationAdjustment`, `BehindSchedulePolicy`), input/output ports, use cases. **No Android, no DI framework.** |
+| `:adapter:persistence` | Room database hidden behind `PersistenceAdapter`, which exposes only domain ports. |
+| `:adapter:location` | Registers the office geofence; turns transitions into `RecordOfficeTransition` calls; restores the geofence after reboot. |
+| `:adapter:widget` | Glance widget; `GlanceProgressPublisher` implements the `ProgressPublisher` port. |
+| `:adapter:notification` | `AndroidNotifier` implements the `Notifier` port. |
+| `:app` | Composition root (Hilt modules), Compose UI, daily workers. |
+| `:architecture-test` | Konsist rules: the domain imports no framework, adapters do not know each other, the UI only uses input ports. |
+| `build-logic` | Gradle convention plugins shared by all modules. |
+
+Design decisions are recorded in [`docs/adr`](docs/adr) and the domain language in [`GLOSSARY.md`](GLOSSARY.md).
+
+## Tech stack
+
+Kotlin 2.5 · Jetpack Compose + Material 3 · Glance · Room · Hilt · WorkManager · Coroutines/Flow · Play Services Location · `java.time`
+Testing: JUnit 5 + Kotest assertions + Turbine (domain, test-first, with in-memory fakes instead of mocks), Robolectric (Room), Konsist (architecture).
+Quality: ktlint, detekt, Android lint, GitHub Actions.
+
+## Building
+
+Requirements: Android Studio (or JDK 17+ and the Android SDK).
+
+```bash
+./gradlew test             # domain, adapters and architecture tests
+./gradlew ktlintCheck detekt lint
+./gradlew assembleDebug    # app/build/outputs/apk/debug/
+```
+
+Releases: pushing a `v*` tag builds a signed APK and attaches it to a GitHub release. Signing reads `ONSITE_KEYSTORE_FILE`, `ONSITE_KEYSTORE_PASSWORD`, `ONSITE_KEY_ALIAS` and `ONSITE_KEY_PASSWORD` from the environment, or from an untracked `keystore.properties` locally.
+
+## Privacy
+
+Onsite needs your location to work, so it was built to keep it:
+
+- The app has **no `INTERNET` permission** (it is removed from the merged manifest), so it cannot send anything anywhere.
+- Data lives only in the app's local database. Android cloud backup and device-to-device transfer are disabled.
+- No account, no analytics, no ads.
+
+## Setup on the phone
+
+1. Install the APK from the latest release.
+2. **Settings → Office**: at the office, tap *Use my current location* and adjust the radius.
+3. **Settings → Detection health**: allow location *all the time*, notifications and *unrestricted* battery use (important on Samsung).
+4. **Goals**: add your rule, e.g. 8 per month.
+5. Long-press the home screen → Widgets → **Onsite**.
+
+---
+
+## Português
+
+**Conta automaticamente os dias em que você vai ao escritório e mostra o placar na tela inicial.**
+
+Políticas de trabalho híbrido pedem coisas como "8 idas por mês" ou "3 por semana". O Onsite acompanha isso para você: uma geofence percebe quando você está no escritório, o dia conta depois de uma hora lá dentro, e um widget mostra `5 / 8` assim que você desbloqueia o celular.
+
+### Funcionalidades
+
+- **Detecção automática** por geofence: o tempo é somado ao longo do dia (sair para almoçar não zera), e com 60 minutos o dia vira uma ida. No máximo uma por dia; fins de semana também contam.
+- **Widget** na tela inicial com o progresso do período, barra e "faltam 3" ou "Meta batida ✓", nas cores do seu papel de parede.
+- **Metas que mudam com o tempo**: regras com data de início, por exemplo *8 por mês* hoje e *3 por semana* a partir de 2028.
+- **Férias** reduzem a meta proporcionalmente; feriados e outras folgas não.
+- **Calendário** para corrigir o que a detecção perdeu e marcar férias e folgas; marcações manuais sempre prevalecem.
+- **Notificações** quando a ida é registrada e quando a meta está em risco.
+- **Privacidade**: sem permissão de internet, sem conta, sem backup. Seu histórico de localização nunca sai do celular.
+
+### Arquitetura
+
+Hexagonal (portas e adaptadores), garantida por módulos Gradle e por testes de arquitetura com Konsist. O domínio é Kotlin puro, desenvolvido com TDD e testado com fakes em memória. As decisões estão em [`docs/adr`](docs/adr) e a linguagem do domínio em [`GLOSSARY.md`](GLOSSARY.md).
+
+### Como compilar
+
+```bash
+./gradlew test assembleDebug
+```
+
+## License
+
+[MIT](LICENSE)
