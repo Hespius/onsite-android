@@ -2,6 +2,8 @@ package io.github.hespius.onsite.adapter.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,8 +45,10 @@ class OnsiteWidget : GlanceAppWidget() {
         context: Context,
         id: GlanceId,
     ) {
-        val state = WidgetStateStore(context).load()
+        val store = WidgetStateStore(context)
+        val initial = store.load()
         provideContent {
+            val state by store.changes().collectAsState(initial)
             GlanceTheme { WidgetContent(state) }
         }
     }

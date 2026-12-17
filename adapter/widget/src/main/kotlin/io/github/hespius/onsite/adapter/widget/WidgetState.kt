@@ -1,9 +1,15 @@
 package io.github.hespius.onsite.adapter.widget
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.LocalDate
 
 /**
@@ -59,6 +65,18 @@ internal class WidgetStateStore(
             attendedThisMonth = prefs.getInt(KEY_MONTH, 0),
         )
     }
+
+    /**
+     * The current state, then every change. A running Glance session keeps its composition alive,
+     * so the widget must observe the store instead of reading it once.
+     */
+    fun changes(): Flow<WidgetState?> =
+        callbackFlow {
+            trySend(load())
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(load()) }
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+            awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        }.conflate().distinctUntilChanged()
 
     private companion object {
         const val KEY_START = "period_start"
