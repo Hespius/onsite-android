@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Onsite</string>
+    <string name="widget_description">Idas ao escritório no período atual</string>
+    <string name="widget_this_week">Esta semana</string>
+    <string name="widget_remaining">faltam %1$d</string>
+    <string name="widget_goal_met">Meta batida ✓</string>
+    <string name="widget_month_total">%1$d no mês</string>
+    <string name="widget_no_goal">idas neste mês</string>
+    <string name="widget_open_app">Abra o Onsite para começar</string>
+</resources>
