@@ -24,6 +24,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -39,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -100,6 +102,7 @@ fun GoalsScreen(viewModel: GoalsViewModel = hiltViewModel()) {
             items(state.rules, key = { it.id }) { rule ->
                 Card(Modifier.fillMaxWidth()) {
                     ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text(rule.describe(), style = MaterialTheme.typography.titleMedium) },
                         supportingContent = { Text(stringResource(R.string.goals_since, rule.effectiveFrom.formatMedium())) },
                         overlineContent = if (rule.id == state.inForceId) ({ Text(stringResource(R.string.goals_in_force)) }) else null,

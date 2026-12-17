@@ -25,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -42,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -221,6 +223,7 @@ private fun HealthRow(
     onFix: () -> Unit,
 ) {
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = {
             if (ok) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MarkColors.goalMet)
@@ -248,10 +251,12 @@ private fun NotificationsCard(
         Column(Modifier.padding(vertical = 16.dp)) {
             Text(stringResource(R.string.settings_notifications), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text(stringResource(R.string.settings_notify_presence)) },
                 trailingContent = { Switch(preferences.notifyPresence, { onChange(preferences.copy(notifyPresence = it)) }) },
             )
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text(stringResource(R.string.settings_notify_behind)) },
                 supportingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
