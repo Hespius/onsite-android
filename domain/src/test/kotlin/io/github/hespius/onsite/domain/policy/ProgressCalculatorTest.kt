@@ -73,7 +73,9 @@ class ProgressCalculatorTest {
 
     @Test
     fun `history walks back period by period`() {
-        val history = calculator.history(today, rules, emptyList(), count = 3)
+        val records = listOf(DayRecord(LocalDate.of(2026, 6, 1), DayMark.ATTENDED_MANUAL))
+
+        val history = calculator.history(today, rules, records, count = 3)
 
         history.map { it.period } shouldBe
             listOf(
@@ -81,5 +83,18 @@ class ProgressCalculatorTest {
                 Period.Month(YearMonth.of(2026, 10)),
                 Period.Month(YearMonth.of(2026, 9)),
             )
+    }
+
+    @Test
+    fun `history stops before the first goal or record`() {
+        // Rule starts 2026-01-01; nothing earlier is shown even when more periods are asked for.
+        val history = calculator.history(LocalDate.of(2026, 3, 10), rules, emptyList(), count = 6)
+
+        history.map { it.period } shouldBe listOf(Period.Month(YearMonth.of(2026, 2)), Period.Month(YearMonth.of(2026, 1)))
+    }
+
+    @Test
+    fun `history is empty when there is nothing yet`() {
+        calculator.history(today, emptyList(), emptyList(), count = 6) shouldBe emptyList()
     }
 }

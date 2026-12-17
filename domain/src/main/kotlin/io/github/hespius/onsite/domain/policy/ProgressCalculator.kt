@@ -32,17 +32,24 @@ class ProgressCalculator(
         )
     }
 
-    /** The [count] periods before the one containing [date], most recent first. */
+    /**
+     * Up to [count] periods before the one containing [date], most recent first.
+     * Stops at the period of the first goal or record: earlier periods carry no information.
+     */
     fun history(
         date: LocalDate,
         rules: List<GoalRule>,
         records: List<DayRecord>,
         count: Int,
-    ): List<PeriodProgress> =
-        generateSequence(progressFor(date, rules, records)) { progressFor(it.period.start.minusDays(1), rules, records) }
+    ): List<PeriodProgress> {
+        val firstKnown =
+            (rules.map { it.effectiveFrom } + records.map { it.date }).minOrNull() ?: return emptyList()
+        return generateSequence(progressFor(date, rules, records)) { progressFor(it.period.start.minusDays(1), rules, records) }
             .drop(1)
+            .takeWhile { !it.period.end.isBefore(firstKnown) }
             .take(count)
             .toList()
+    }
 
     fun attendedIn(
         period: Period,
