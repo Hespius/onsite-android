@@ -1,0 +1,61 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Onsite is an Android app (Kotlin, min SDK 26) that counts office visits from geofence transitions and shows goal progress in a home-screen widget. Everything stays on the device: no `INTERNET` permission, no backup (ADR 0005). Do not add network access, analytics or cloud backup.
+
+## Commands
+
+The CI in `.github/workflows/ci.yml` runs these checks, in this order, on JDK 21:
+
+```bash
+./gradlew ktlintCheck detekt   # formatting + static analysis (ktlintFormat fixes formatting)
+./gradlew test                 # domain, adapter and architecture tests
+./gradlew lint                 # Android lint
+./gradlew assembleDebug        # app/build/outputs/apk/debug/
+```
+
+To run a single test:
+
+```bash
+# :domain and :architecture-test are JVM modules (JUnit 5)
+./gradlew :domain:test --tests "io.github.hespius.onsite.domain.policy.GoalScheduleTest"
+# Android modules (JUnit 4 + Robolectric) use the variant task
+./gradlew :adapter:persistence:testDebugUnitTest --tests "*RoomRepositoriesTest"
+```
+
+Releases: pushing a `v*` tag makes `release.yml` build a signed APK. Signing reads the `ONSITE_KEYSTORE_*` environment variables, or the untracked `keystore.properties` file when building locally.
+
+## Architecture
+
+The app uses a hexagonal (ports and adapters) architecture. Gradle modules separate the layers, and Konsist rules in `architecture-test/.../HexagonalArchitectureTest.kt` enforce them. **A wrong-way dependency fails `./gradlew test`.**
+
+- `:domain` is pure Kotlin. It can use only the stdlib, coroutines and `java.time`: no `android.*`, `androidx.*`, `dagger.*`, `javax.inject` or `com.google.*`, and **no DI annotations** (ADR 0006).
+  - `model/` holds the models.
+  - `policy/` holds pure rules: `DailyPresencePolicy`, `GoalSchedule`, `VacationAdjustment`, `BehindSchedulePolicy`, `ProgressCalculator`.
+  - `port/input/` holds the use case interfaces, and `usecase/` their `*Service` implementations.
+  - `port/output/` holds the interfaces that adapters implement.
+  - `service/ProgressService` recalculates progress and publishes it. Use cases that change data call it.
+- `:adapter:*` modules (`persistence` with Room, `location` with geofencing, `widget` with Glance, `notification`) implement output ports. They may import only domain ports and models, never `usecase`/`service`, and never another adapter. Every output port must have an adapter implementation.
+- `:app` is the composition root and the Compose UI. The UI may use only **input ports**, never use cases, output ports or persistence.
+- `build-logic/convention` holds the convention plugins (`onsite.jvm.library`, `onsite.android.library`, compose, application). They set the SDK and Java 17 levels and apply ktlint and detekt to every module. Dependency versions are in `gradle/libs.versions.toml`.
+
+Wiring: `app/.../di/AppModule.kt` is the only place where ports meet adapters. Domain services are built **by hand** in `@Provides` methods, so a new use case or a constructor change requires editing this file. Classes that Android instantiates (geofence broadcast receivers, WorkManager workers) cannot use constructor injection. They get input ports through Hilt `@EntryPoint`s instead (`LocationEntryPoint` in `:adapter:location`, `WorkEntryPoint` in `app/.../work/DailyWork.kt`).
+
+Main flows:
+- A geofence transition reaches the receiver in `:adapter:location`, which calls `RecordOfficeTransition`. That stores a `PresenceSession`. `DailyPresencePolicy` sums the day's sessions, and the day becomes a visit at 60 minutes. Then `ProgressService` publishes a `ProgressSnapshot`, which `GlanceProgressPublisher` turns into a widget redraw.
+- The daily workers in `:app/work` refresh progress at midnight and run the "behind schedule" check on workdays.
+
+## Domain rules and conventions
+
+- `GLOSSARY.md` defines the domain language (visit, session, day mark, rule in force, vacation adjustment, …). Code, tests and docs use these terms with exactly those meanings. Read it before changing domain logic, and update it when a term changes.
+- `docs/adr/` records the decisions behind the non-obvious rules:
+  - sessions are summed per day, not counted from a single dwell event;
+  - goal rules are dated and never edited in place;
+  - only vacation lowers a target, while holidays and days off do not;
+  - manual day marks always win over detection.
+
+  Add a new ADR when a decision of that size changes.
+- The domain is developed test-first. Tests use JUnit 5, Kotest assertions and Turbine, with **in-memory fakes instead of mocks** (`domain/src/test/.../fake/`). `TestEnvironment` wires every service to the fakes and fixes the clock at 2026-12-16 08:00. Time always comes from an injected `java.time.Clock`.
+- The Room schema is exported to `adapter/persistence/schemas/`. A schema change needs a version bump and a migration.
+- UI strings exist in English (`res/values`) and Brazilian Portuguese (`res/values-pt`) in `:app`, `:adapter:widget` and `:adapter:notification`. Add every new string to both.
