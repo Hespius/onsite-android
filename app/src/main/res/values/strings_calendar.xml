@@ -20,4 +20,15 @@
     <string name="day_status_absence">Day off</string>
     <string name="day_status_none">Nothing recorded</string>
     <string name="vacation_range_title">Vacation days</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_weekend">Weekend</string>
+    <plurals name="calendar_header_goal">
+        <item quantity="one">%1$d of %2$d visit</item>
+        <item quantity="other">%1$d of %2$d visits</item>
+    </plurals>
+    <plurals name="calendar_header_visits">
+        <item quantity="one">%1$d visit</item>
+        <item quantity="other">%1$d visits</item>
+    </plurals>
+    <string name="day_edit_action">Edit %1$s</string>
 </resources>

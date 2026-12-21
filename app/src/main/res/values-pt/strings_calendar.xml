@@ -3,8 +3,8 @@
     <string name="calendar_previous">Mês anterior</string>
     <string name="calendar_next">Próximo mês</string>
     <string name="calendar_mark_vacation">Marcar férias</string>
-    <string name="calendar_legend_auto">Detectada</string>
-    <string name="calendar_legend_manual">Manual</string>
+    <string name="calendar_legend_auto">Detectadas</string>
+    <string name="calendar_legend_manual">Manuais</string>
     <string name="calendar_legend_vacation">Férias</string>
     <string name="calendar_legend_absence">Folga</string>
     <string name="calendar_month_count">%1$d idas neste mês</string>
@@ -20,4 +20,17 @@
     <string name="day_status_absence">Folga</string>
     <string name="day_status_none">Nada registrado</string>
     <string name="vacation_range_title">Dias de férias</string>
+    <string name="calendar_today">Hoje</string>
+    <string name="calendar_weekend">Fim de semana</string>
+    <plurals name="calendar_header_goal">
+        <item quantity="one">%1$d de %2$d ida</item>
+        <item quantity="many">%1$d de %2$d idas</item>
+        <item quantity="other">%1$d de %2$d idas</item>
+    </plurals>
+    <plurals name="calendar_header_visits">
+        <item quantity="one">%1$d ida</item>
+        <item quantity="many">%1$d idas</item>
+        <item quantity="other">%1$d idas</item>
+    </plurals>
+    <string name="day_edit_action">Editar %1$s</string>
 </resources>
