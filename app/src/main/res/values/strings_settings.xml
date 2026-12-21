@@ -2,4 +2,15 @@
 <resources>
     <string name="settings_health">Detection health</string>
     <string name="settings_health_ok">Everything is set for automatic detection.</string>
+    <string name="settings_row_office">Office</string>
+    <string name="settings_row_goals">Goals</string>
+    <string name="settings_row_notifications">Notifications</string>
+    <string name="settings_row_appearance">Appearance</string>
+    <string name="settings_row_privacy">Privacy</string>
+    <string name="settings_row_detection">Detection</string>
+    <string name="settings_summary_not_set">Not set</string>
+    <string name="settings_summary_radius">%1$d m</string>
+    <string name="settings_summary_goal_month">%1$d/month</string>
+    <string name="settings_summary_goal_week">%1$d/week</string>
+    <string name="settings_summary_off">Off</string>
 </resources>

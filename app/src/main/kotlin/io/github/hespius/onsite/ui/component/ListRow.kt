@@ -16,13 +16,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hespius.onsite.ui.theme.OnsiteSizes
 import io.github.hespius.onsite.ui.theme.OnsiteSpacing
 
-private val SummaryMaxWidth = 140.dp
+private val SummaryMaxWidth = 160.dp
+private const val STACKED_FONT_SCALE = 1.3f
 
 /** Tappable row with a title, an optional summary and a trailing chevron (Settings lists). */
 @Composable
@@ -33,6 +35,8 @@ fun ListRow(
     summary: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    // At large font scales the summary goes under the title, so it is never cut.
+    val stacked = LocalDensity.current.fontScale > STACKED_FONT_SCALE
     Row(
         modifier =
             modifier
@@ -45,20 +49,25 @@ fun ListRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            if (summary != null && stacked) SummaryText(summary)
         }
-        if (summary != null) {
-            Text(
-                summary,
-                modifier = Modifier.widthIn(max = SummaryMaxWidth),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        if (summary != null && !stacked) SummaryText(summary, Modifier.widthIn(max = SummaryMaxWidth))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant)
     }
 }
+
+@Composable
+private fun SummaryText(
+    summary: String,
+    modifier: Modifier = Modifier,
+) = Text(
+    summary,
+    modifier = modifier,
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    maxLines = 2,
+    overflow = TextOverflow.Ellipsis,
+)
 
 @OnsitePreviews
 @Composable

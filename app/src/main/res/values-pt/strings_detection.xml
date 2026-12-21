@@ -9,4 +9,23 @@
     <string name="health_battery">Bateria sem restrições</string>
     <string name="health_battery_hint">Em celulares Samsung a detecção pode atrasar ou falhar sem isso.</string>
     <string name="health_grant">Permitir</string>
+    <string name="health_not_paused">Não pausado</string>
+    <string name="health_not_paused_hint">Desative ‘Pausar atividade no app se não usado’ para o Android não remover permissões.</string>
+    <string name="detection_title">Detecção</string>
+    <string name="detection_status_ok">Detecção funcionando</string>
+    <string name="detection_status_stopped">Detecção parada</string>
+    <string name="detection_status_risk">Detecção em risco</string>
+    <string name="detection_items_ok">%1$d de 5 itens ok</string>
+    <string name="detection_to_fix">Para corrigir: %1$s</string>
+    <string name="detection_item_ok">OK</string>
+    <string name="detection_item_failing">Precisa de atenção</string>
+    <string name="detection_fix">Corrigir</string>
+    <string name="detection_fix_item">Corrigir %1$s</string>
+    <string name="detection_open_explainer">Por que o Onsite usa localização em segundo plano?</string>
+    <string name="explainer_title">Localização em segundo plano</string>
+    <string name="explainer_reminder">De tempos em tempos o Android lembra você de que o Onsite usa sua localização em segundo plano. Isso é normal.</string>
+    <string name="explainer_fence">O Onsite só observa uma cerca virtual ao redor do escritório. Ele nunca acompanha seu trajeto.</string>
+    <string name="explainer_private">Sua localização nunca sai deste celular. O app não tem acesso à internet.</string>
+    <string name="explainer_while_in_use">Se você escolher “Somente com o app em uso”, a contagem automática para. Escolha “Permitir o tempo todo”.</string>
+    <string name="explainer_open_permissions">Abrir permissões do Android</string>
 </resources>

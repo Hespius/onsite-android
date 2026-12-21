@@ -9,4 +9,23 @@
     <string name="health_battery">Unrestricted battery</string>
     <string name="health_battery_hint">Samsung phones may delay or drop detection otherwise.</string>
     <string name="health_grant">Allow</string>
+    <string name="health_not_paused">Not paused</string>
+    <string name="health_not_paused_hint">Turn off ‘Pause app activity if unused’ so Android doesn\'t remove permissions.</string>
+    <string name="detection_title">Detection</string>
+    <string name="detection_status_ok">Detection working</string>
+    <string name="detection_status_stopped">Detection stopped</string>
+    <string name="detection_status_risk">Detection at risk</string>
+    <string name="detection_items_ok">%1$d of 5 items ok</string>
+    <string name="detection_to_fix">To fix: %1$s</string>
+    <string name="detection_item_ok">OK</string>
+    <string name="detection_item_failing">Needs attention</string>
+    <string name="detection_fix">Fix</string>
+    <string name="detection_fix_item">Fix %1$s</string>
+    <string name="detection_open_explainer">Why does Onsite use location in the background?</string>
+    <string name="explainer_title">Location in the background</string>
+    <string name="explainer_reminder">Android reminds you from time to time that Onsite uses your location in the background. That is normal.</string>
+    <string name="explainer_fence">Onsite only watches a virtual fence around your office. It never follows your route.</string>
+    <string name="explainer_private">Your location never leaves this phone. The app has no internet access.</string>
+    <string name="explainer_while_in_use">If you choose “Only while using the app”, automatic counting stops. Choose “Allow all the time”.</string>
+    <string name="explainer_open_permissions">Open Android permissions</string>
 </resources>
