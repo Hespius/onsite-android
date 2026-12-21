@@ -1,11 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="widget_name">Onsite</string>
     <string name="widget_description">Office visits in the current period</string>
     <string name="widget_this_week">This week</string>
-    <string name="widget_remaining">%1$d to go</string>
-    <string name="widget_goal_met">Goal met ✓</string>
-    <string name="widget_month_total">%1$d this month</string>
-    <string name="widget_no_goal">visits this month</string>
+    <string name="widget_goal_met">Goal met</string>
+    <string name="widget_detection_hint_short">Tap to fix.</string>
     <string name="widget_open_app">Open Onsite to start</string>
+    <string name="widget_of_target">of %1$d</string>
+    <string name="widget_set_goal">Set goal →</string>
+    <string name="widget_last_visit">Last visit: %1$s</string>
+    <string name="widget_last_week">Last week</string>
+    <string name="widget_detection_stopped">Detection stopped</string>
+    <string name="widget_detection_hint">Visits are not being counted. Tap to fix.</string>
+    <plurals name="widget_remaining">
+        <item quantity="one">%1$d to go</item>
+        <item quantity="other">%1$d to go</item>
+    </plurals>
+    <plurals name="widget_remaining_in">
+        <item quantity="one">%1$d to go in %2$s</item>
+        <item quantity="other">%1$d to go in %2$s</item>
+    </plurals>
+    <plurals name="widget_workdays">
+        <item quantity="one">%1$d workday</item>
+        <item quantity="other">%1$d workdays</item>
+    </plurals>
+    <plurals name="widget_month_visits">
+        <item quantity="one">%1$d visit this month</item>
+        <item quantity="other">%1$d visits this month</item>
+    </plurals>
+    <plurals name="widget_no_goal" tools:ignore="ImpliedQuantity">
+        <item quantity="one">visit this month</item>
+        <item quantity="other">visits this month</item>
+    </plurals>
+    <plurals name="widget_cd_goal_month">
+        <item quantity="one">%1$d of %2$d visit in %3$s, %4$s</item>
+        <item quantity="other">%1$d of %2$d visits in %3$s, %4$s</item>
+    </plurals>
+    <plurals name="widget_cd_goal_week">
+        <item quantity="one">%1$d of %2$d visit this week, %3$s</item>
+        <item quantity="other">%1$d of %2$d visits this week, %3$s</item>
+    </plurals>
+    <plurals name="widget_cd_no_goal">
+        <item quantity="one">%1$d visit this month. Set goal</item>
+        <item quantity="other">%1$d visits this month. Set goal</item>
+    </plurals>
 </resources>

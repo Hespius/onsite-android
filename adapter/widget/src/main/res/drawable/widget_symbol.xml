@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onsite symbol: a pin with a door cut out. Tinted by the widget. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="50"
+    android:viewportHeight="50">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M25,3c-9.4,0 -17,7.4 -17,16.6C8,31.8 25,47 25,47s17,-15.2 17,-27.4C42,10.4 34.4,3 25,3zM19,29V20a6,6 0,0 1,12 0v9z" />
+</vector>
