@@ -1,14 +1,20 @@
 package io.github.hespius.onsite.adapter.persistence
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 // Persistence model. Kept separate from the domain model on purpose: dates are stored as
@@ -45,6 +51,10 @@ data class SettingsEntity(
     val notifyPresence: Boolean = true,
     val notifyBehindSchedule: Boolean = true,
     val behindScheduleMinuteOfDay: Int = DEFAULT_CHECK_MINUTE_OF_DAY,
+    @ColumnInfo(defaultValue = "DARK") val themeMode: String = "DARK",
+    @ColumnInfo(defaultValue = "SEED") val colorSource: String = "SEED",
+    @ColumnInfo(defaultValue = "NULL") val seedArgb: Int? = null,
+    @ColumnInfo(defaultValue = "0") val detectionWasOk: Boolean = false,
 ) {
     companion object {
         const val SINGLETON_ID = 1
@@ -111,13 +121,78 @@ interface SettingsDao {
     @Query("SELECT * FROM settings WHERE id = 1")
     suspend fun get(): SettingsEntity?
 
-    @Upsert
-    suspend fun upsert(entity: SettingsEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(entity: SettingsEntity): Long
+
+    @Query("UPDATE settings SET officeLatitude = :latitude, officeLongitude = :longitude, officeRadiusMeters = :radius WHERE id = 1")
+    suspend fun updateOffice(
+        latitude: Double?,
+        longitude: Double?,
+        radius: Int?,
+    )
+
+    @Query(
+        "UPDATE settings SET notifyPresence = :presence, notifyBehindSchedule = :behind, " +
+            "behindScheduleMinuteOfDay = :minuteOfDay WHERE id = 1",
+    )
+    suspend fun updatePreferences(
+        presence: Boolean,
+        behind: Boolean,
+        minuteOfDay: Int,
+    )
+
+    @Query("UPDATE settings SET themeMode = :themeMode, colorSource = :colorSource, seedArgb = :seedArgb WHERE id = 1")
+    suspend fun updateAppearance(
+        themeMode: String,
+        colorSource: String,
+        seedArgb: Int?,
+    )
+
+    @Query("UPDATE settings SET detectionWasOk = :wasOk WHERE id = 1")
+    suspend fun updateDetection(wasOk: Boolean)
+
+    // Each save is one transaction of targeted statements: a concurrent save of another
+    // column group can never be overwritten by a stale read-modify-write.
+    @Transaction
+    suspend fun saveOffice(
+        latitude: Double,
+        longitude: Double,
+        radius: Int,
+    ) {
+        insertIfAbsent(SettingsEntity())
+        updateOffice(latitude, longitude, radius)
+    }
+
+    @Transaction
+    suspend fun savePreferences(
+        presence: Boolean,
+        behind: Boolean,
+        minuteOfDay: Int,
+    ) {
+        insertIfAbsent(SettingsEntity())
+        updatePreferences(presence, behind, minuteOfDay)
+    }
+
+    @Transaction
+    suspend fun saveAppearance(
+        themeMode: String,
+        colorSource: String,
+        seedArgb: Int?,
+    ) {
+        insertIfAbsent(SettingsEntity())
+        updateAppearance(themeMode, colorSource, seedArgb)
+    }
+
+    @Transaction
+    suspend fun saveDetection(wasOk: Boolean) {
+        insertIfAbsent(SettingsEntity())
+        updateDetection(wasOk)
+    }
 }
 
 @Database(
     entities = [DayRecordEntity::class, GoalRuleEntity::class, PresenceSessionEntity::class, SettingsEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class OnsiteDatabase : RoomDatabase() {
@@ -130,6 +205,20 @@ abstract class OnsiteDatabase : RoomDatabase() {
     abstract fun settingsDao(): SettingsDao
 
     companion object {
-        fun create(context: Context): OnsiteDatabase = Room.databaseBuilder(context, OnsiteDatabase::class.java, "onsite.db").build()
+        val MIGRATION_1_2: Migration =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE settings ADD COLUMN themeMode TEXT NOT NULL DEFAULT 'DARK'")
+                    db.execSQL("ALTER TABLE settings ADD COLUMN colorSource TEXT NOT NULL DEFAULT 'SEED'")
+                    db.execSQL("ALTER TABLE settings ADD COLUMN seedArgb INTEGER DEFAULT NULL")
+                    db.execSQL("ALTER TABLE settings ADD COLUMN detectionWasOk INTEGER NOT NULL DEFAULT 0")
+                }
+            }
+
+        fun create(context: Context): OnsiteDatabase =
+            Room
+                .databaseBuilder(context, OnsiteDatabase::class.java, "onsite.db")
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }

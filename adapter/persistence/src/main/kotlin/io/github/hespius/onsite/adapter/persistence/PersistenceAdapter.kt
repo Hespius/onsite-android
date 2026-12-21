@@ -1,7 +1,9 @@
 package io.github.hespius.onsite.adapter.persistence
 
 import android.content.Context
+import io.github.hespius.onsite.domain.port.output.AppearanceRepository
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
+import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
@@ -21,4 +23,6 @@ class PersistenceAdapter internal constructor(
     val sessions: PresenceSessionRepository = RoomPresenceSessionRepository(database.presenceSessionDao())
     val office: OfficeRepository = RoomOfficeRepository(database.settingsDao())
     val preferences: PreferencesRepository = RoomPreferencesRepository(database.settingsDao())
+    val appearance: AppearanceRepository = RoomAppearanceRepository(database.settingsDao())
+    val detection: DetectionStateRepository = RoomDetectionStateRepository(database.settingsDao())
 }
