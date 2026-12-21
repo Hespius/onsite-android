@@ -5,11 +5,15 @@ import io.github.hespius.onsite.domain.fake.TestEnvironment
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.Period
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class ObserveProgressServiceTest {
     @Test
@@ -39,5 +43,200 @@ class ObserveProgressServiceTest {
                 snapshot.current.target shouldBe 3
                 snapshot.attendedThisMonth shouldBe 4
             }
+        }
+
+    private suspend fun TestEnvironment.mark(
+        date: LocalDate,
+        mark: DayMark,
+    ) = days.upsert(DayRecord(date, mark))
+
+    private suspend fun TestEnvironment.snapshot() = progress.snapshot()
+
+    @Test
+    fun `last visit is the most recent automatic or manual visit up to today`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 12, 2), DayMark.ATTENDED_AUTOMATIC)
+            env.mark(LocalDate.of(2026, 12, 10), DayMark.ATTENDED_MANUAL)
+            env.mark(LocalDate.of(2026, 12, 11), DayMark.NOT_ATTENDED_MANUAL)
+            env.mark(LocalDate.of(2026, 12, 14), DayMark.ABSENCE)
+            env.mark(LocalDate.of(2026, 12, 22), DayMark.ATTENDED_MANUAL) // future
+
+            env.snapshot().lastVisit shouldBe LocalDate.of(2026, 12, 10)
+        }
+
+    @Test
+    fun `last visit can be today and can come from an earlier month`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 10, 5), DayMark.ATTENDED_AUTOMATIC)
+            env.snapshot().lastVisit shouldBe LocalDate.of(2026, 10, 5)
+
+            env.mark(LocalDate.of(2026, 12, 16), DayMark.ATTENDED_AUTOMATIC)
+            env.snapshot().lastVisit shouldBe LocalDate.of(2026, 12, 16)
+        }
+
+    @Test
+    fun `last visit is null when there is no visit`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 12, 3), DayMark.NOT_ATTENDED_MANUAL)
+            env.mark(LocalDate.of(2026, 12, 4), DayMark.VACATION)
+
+            env.snapshot().lastVisit.shouldBeNull()
+        }
+
+    @Test
+    fun `remaining workdays count today while it has no visit`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+
+            // Wed 12/16 to Thu 12/31: 16-18, 21-25, 28-31
+            env.snapshot().remainingWorkdays shouldBe 12
+        }
+
+    @Test
+    fun `remaining workdays do not count today once it has a visit`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 12, 16), DayMark.ATTENDED_AUTOMATIC)
+
+            env.snapshot().remainingWorkdays shouldBe 11
+        }
+
+    @Test
+    fun `remaining workdays exclude vacation days`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+            (21..25).forEach { env.mark(LocalDate.of(2026, 12, it), DayMark.VACATION) }
+
+            env.snapshot().remainingWorkdays shouldBe 7
+        }
+
+    @Test
+    fun `remaining workdays of a weekly goal stop at the end of the week`() =
+        runTest {
+            val env = TestEnvironment()
+            env.rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 3, cadence = Cadence.WEEKLY))
+
+            env.snapshot().remainingWorkdays shouldBe 3 // Wed, Thu, Fri
+            env.mark(LocalDate.of(2026, 12, 16), DayMark.ATTENDED_MANUAL)
+            env.snapshot().remainingWorkdays shouldBe 2
+        }
+
+    @Test
+    fun `remaining workdays on a weekend count only the workdays still ahead in the period`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 19)).apply { eightPerMonth() } // Saturday
+
+            env.snapshot().remainingWorkdays shouldBe 9 // 21-25, 28-31
+        }
+
+    @Test
+    fun `last week of the snapshot covers the previous Monday to Friday with visited flags`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 12, 8), DayMark.ATTENDED_AUTOMATIC)
+            env.mark(LocalDate.of(2026, 12, 11), DayMark.ATTENDED_MANUAL)
+
+            env.snapshot().lastWeek shouldBe
+                listOf(
+                    DayVisit(LocalDate.of(2026, 12, 7), false),
+                    DayVisit(LocalDate.of(2026, 12, 8), true),
+                    DayVisit(LocalDate.of(2026, 12, 9), false),
+                    DayVisit(LocalDate.of(2026, 12, 10), false),
+                    DayVisit(LocalDate.of(2026, 12, 11), true),
+                )
+        }
+
+    @Test
+    fun `last week of the snapshot crosses the year boundary`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2027, 1, 5)).apply { eightPerMonth() }
+
+            env.snapshot().lastWeek.map { it.date } shouldBe
+                listOf(
+                    LocalDate.of(2026, 12, 28),
+                    LocalDate.of(2026, 12, 29),
+                    LocalDate.of(2026, 12, 30),
+                    LocalDate.of(2026, 12, 31),
+                    LocalDate.of(2027, 1, 1),
+                )
+        }
+
+    @Test
+    fun `previous periods are the two months before the current one with a monthly goal`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 11, 3), DayMark.ATTENDED_AUTOMATIC)
+            env.mark(LocalDate.of(2026, 10, 5), DayMark.ATTENDED_AUTOMATIC)
+            env.mark(LocalDate.of(2026, 10, 6), DayMark.ATTENDED_MANUAL)
+            env.mark(LocalDate.of(2026, 9, 1), DayMark.ATTENDED_MANUAL)
+
+            val previous = env.snapshot().previousPeriods
+
+            previous.map { it.period } shouldBe
+                listOf(Period.Month(YearMonth.of(2026, 11)), Period.Month(YearMonth.of(2026, 10)))
+            previous.map { it.attendedDays } shouldBe listOf(1, 2)
+            previous.map { it.target } shouldBe listOf(8, 8)
+        }
+
+    @Test
+    fun `previous periods are the two weeks before the current one with a weekly goal`() =
+        runTest {
+            val env = TestEnvironment()
+            env.rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 3, cadence = Cadence.WEEKLY))
+            env.mark(LocalDate.of(2026, 12, 8), DayMark.ATTENDED_AUTOMATIC)
+            env.mark(LocalDate.of(2026, 12, 1), DayMark.ATTENDED_AUTOMATIC)
+            env.mark(LocalDate.of(2026, 12, 2), DayMark.ATTENDED_AUTOMATIC)
+
+            val previous = env.snapshot().previousPeriods
+
+            previous.map { it.period } shouldBe
+                listOf(Period.Week(LocalDate.of(2026, 12, 7)), Period.Week(LocalDate.of(2026, 11, 30)))
+            previous.map { it.attendedDays } shouldBe listOf(1, 2)
+        }
+
+    @Test
+    fun `previous periods stop at the first goal or record`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 2, 10)).apply { eightPerMonth() }
+
+            env.snapshot().previousPeriods.map { it.period } shouldBe listOf(Period.Month(YearMonth.of(2026, 1)))
+        }
+
+    @Test
+    fun `previous periods cross the year boundary`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2027, 1, 15)).apply { eightPerMonth() }
+
+            env.snapshot().previousPeriods.map { it.period } shouldBe
+                listOf(Period.Month(YearMonth.of(2026, 12)), Period.Month(YearMonth.of(2026, 11)))
+        }
+
+    @Test
+    fun `observed snapshots carry the extended fields and update with the days`() =
+        runTest {
+            val env = TestEnvironment().apply { eightPerMonth() }
+
+            ObserveProgressService(env.progress).current().test {
+                awaitItem().lastVisit.shouldBeNull()
+                env.mark(LocalDate.of(2026, 12, 15), DayMark.ATTENDED_MANUAL)
+                val updated = awaitItem()
+                updated.lastVisit shouldBe LocalDate.of(2026, 12, 15)
+                updated.remainingWorkdays shouldBe 12
+            }
+        }
+
+    @Test
+    fun `last week of the snapshot on a Sunday is the work week that is ending`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 20)).apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 12, 15), DayMark.ATTENDED_AUTOMATIC)
+
+            val week = env.snapshot().lastWeek
+
+            week.map { it.date } shouldBe (14..18).map { LocalDate.of(2026, 12, it) }
+            week.map { it.visited } shouldBe listOf(false, true, false, false, false)
         }
 }

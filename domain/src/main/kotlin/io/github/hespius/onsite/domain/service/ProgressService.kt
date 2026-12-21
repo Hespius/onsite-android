@@ -5,6 +5,7 @@ import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import io.github.hespius.onsite.domain.policy.BehindSchedulePolicy
 import io.github.hespius.onsite.domain.policy.ProgressCalculator
 import io.github.hespius.onsite.domain.port.input.RefreshProgress
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
@@ -45,9 +46,16 @@ class ProgressService(
         today: LocalDate,
         rules: List<GoalRule>,
         records: List<DayRecord>,
-    ) = ProgressSnapshot(
-        today = today,
-        current = calculator.progressFor(today, rules, records),
-        attendedThisMonth = calculator.attendedIn(Period.Month(java.time.YearMonth.from(today)), records),
-    )
+    ): ProgressSnapshot {
+        val current = calculator.progressFor(today, rules, records)
+        return ProgressSnapshot(
+            today = today,
+            current = current,
+            attendedThisMonth = calculator.attendedIn(Period.Month(java.time.YearMonth.from(today)), records),
+            lastVisit = calculator.lastVisit(today, records),
+            remainingWorkdays = BehindSchedulePolicy.remainingWorkdays(today, current.period, records),
+            lastWeek = calculator.lastWeek(today, records),
+            previousPeriods = calculator.history(today, rules, records, 2),
+        )
+    }
 }

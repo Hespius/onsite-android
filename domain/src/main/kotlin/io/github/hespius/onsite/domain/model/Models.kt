@@ -99,6 +99,19 @@ data class ProgressSnapshot(
     val current: PeriodProgress,
     /** Visits in the calendar month of [today]; the secondary number when the goal is weekly. */
     val attendedThisMonth: Int,
+    /** Most recent visit up to [today], from any month; null when there is none. */
+    val lastVisit: LocalDate? = null,
+    /** Workdays still available in the period, from today only if today has no visit, minus vacation. */
+    val remainingWorkdays: Int = 0,
+    /** Monday to Friday of the most recent completed work week: the previous week on a workday, the current week on Saturday or Sunday. */
+    val lastWeek: List<DayVisit> = emptyList(),
+    /** Up to two periods before the current one, most recent first. */
+    val previousPeriods: List<PeriodProgress> = emptyList(),
+)
+
+data class DayVisit(
+    val date: LocalDate,
+    val visited: Boolean,
 )
 
 data class NotificationPreferences(
