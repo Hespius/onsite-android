@@ -2,4 +2,15 @@
 <resources>
     <string name="settings_health">Saúde da detecção</string>
     <string name="settings_health_ok">Tudo certo para a detecção automática.</string>
+    <string name="settings_row_office">Escritório</string>
+    <string name="settings_row_goals">Metas</string>
+    <string name="settings_row_notifications">Notificações</string>
+    <string name="settings_row_appearance">Aparência</string>
+    <string name="settings_row_privacy">Privacidade</string>
+    <string name="settings_row_detection">Detecção</string>
+    <string name="settings_summary_not_set">Não definido</string>
+    <string name="settings_summary_radius">%1$d m</string>
+    <string name="settings_summary_goal_month">%1$d/mês</string>
+    <string name="settings_summary_goal_week">%1$d/semana</string>
+    <string name="settings_summary_off">Desligado</string>
 </resources>
