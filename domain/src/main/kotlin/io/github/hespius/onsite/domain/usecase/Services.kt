@@ -111,11 +111,7 @@ class CheckScheduleService(
         if (todayMark == DayMark.VACATION) return
 
         val snapshot = progress.snapshot()
-        val period = snapshot.current.period
-        val vacation = days.getAll().filter { it.mark == DayMark.VACATION && period.contains(it.date) }.map { it.date }.toSet()
-        // Today is still an opportunity only while it has not been attended.
-        val firstAvailable = if (todayMark?.isAttended == true) today.plusDays(1) else today
-        val remaining = BehindSchedulePolicy.remainingWorkdays(firstAvailable, period, vacation)
+        val remaining = snapshot.remainingWorkdays
 
         if (BehindSchedulePolicy.isBehind(snapshot.current, remaining)) notifier.behindSchedule(snapshot, remaining)
     }

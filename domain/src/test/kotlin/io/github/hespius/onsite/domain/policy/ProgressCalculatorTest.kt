@@ -3,6 +3,7 @@ package io.github.hespius.onsite.domain.policy
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.Period
 import io.kotest.matchers.nulls.shouldBeNull
@@ -96,5 +97,78 @@ class ProgressCalculatorTest {
     @Test
     fun `history is empty when there is nothing yet`() {
         calculator.history(today, emptyList(), emptyList(), count = 6) shouldBe emptyList()
+    }
+
+    // --- extended snapshot helpers (lastWeek, previousPeriods) ---
+
+    @Test
+    fun `last week is Monday to Friday of the previous week with the visited flags`() {
+        // today is Wed 2026-12-16: last week is Mon 12/7 .. Fri 12/11
+        val records =
+            listOf(
+                record(7, DayMark.ATTENDED_AUTOMATIC),
+                record(9, DayMark.ATTENDED_MANUAL),
+                record(10, DayMark.NOT_ATTENDED_MANUAL),
+                record(12, DayMark.ATTENDED_AUTOMATIC), // Saturday: outside the strip
+                record(14, DayMark.ATTENDED_AUTOMATIC), // this week
+            )
+
+        calculator.lastWeek(today, records) shouldBe
+            listOf(
+                DayVisit(LocalDate.of(2026, 12, 7), true),
+                DayVisit(LocalDate.of(2026, 12, 8), false),
+                DayVisit(LocalDate.of(2026, 12, 9), true),
+                DayVisit(LocalDate.of(2026, 12, 10), false),
+                DayVisit(LocalDate.of(2026, 12, 11), false),
+            )
+    }
+
+    @Test
+    fun `last week crosses the year boundary`() {
+        // Tue 2027-01-05: last week is Mon 2026-12-28 .. Fri 2027-01-01
+        val records =
+            listOf(
+                DayRecord(LocalDate.of(2026, 12, 31), DayMark.ATTENDED_AUTOMATIC),
+                DayRecord(LocalDate.of(2027, 1, 1), DayMark.ATTENDED_MANUAL),
+            )
+
+        val week = calculator.lastWeek(LocalDate.of(2027, 1, 5), records)
+
+        week.map { it.date } shouldBe
+            listOf(
+                LocalDate.of(2026, 12, 28),
+                LocalDate.of(2026, 12, 29),
+                LocalDate.of(2026, 12, 30),
+                LocalDate.of(2026, 12, 31),
+                LocalDate.of(2027, 1, 1),
+            )
+        week.map { it.visited } shouldBe listOf(false, false, false, true, true)
+    }
+
+    @Test
+    fun `last week on a Monday is the week that just ended`() {
+        calculator.lastWeek(LocalDate.of(2026, 12, 14), emptyList()).map { it.date } shouldBe
+            (7..11).map { LocalDate.of(2026, 12, it) }
+    }
+
+    @Test
+    fun `last week on a Saturday is the work week that is ending`() {
+        calculator.lastWeek(LocalDate.of(2026, 12, 19), emptyList()).map { it.date } shouldBe
+            (14..18).map { LocalDate.of(2026, 12, it) }
+    }
+
+    @Test
+    fun `last week on a Sunday is the work week that is ending, with its visited flags`() {
+        val records =
+            listOf(
+                record(14, DayMark.ATTENDED_AUTOMATIC),
+                record(16, DayMark.ATTENDED_MANUAL),
+                record(8, DayMark.ATTENDED_AUTOMATIC), // the week before: outside the strip
+            )
+
+        val week = calculator.lastWeek(LocalDate.of(2026, 12, 20), records)
+
+        week.map { it.date } shouldBe (14..18).map { LocalDate.of(2026, 12, it) }
+        week.map { it.visited } shouldBe listOf(true, false, true, false, false)
     }
 }
