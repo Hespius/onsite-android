@@ -13,4 +13,30 @@
     <string name="home_setup_title">Termine a configuração</string>
     <string name="home_setup_text">O Onsite precisa do local do escritório e de algumas permissões para contar as idas automaticamente.</string>
     <string name="home_setup_action">Abrir ajustes</string>
+    <string name="home_goal_chip_monthly">Meta mensal</string>
+    <string name="home_goal_chip_weekly">Meta semanal</string>
+    <string name="home_wordmark">onsite</string>
+    <plurals name="home_count_of">
+        <item quantity="one">de %1$d ida</item>
+        <item quantity="many">de %1$d idas</item>
+        <item quantity="other">de %1$d idas</item>
+    </plurals>
+    <string name="home_tile_remaining_one">ida faltando</string>
+    <string name="home_tile_remaining_other">idas faltando</string>
+    <string name="home_tile_workdays_one">dia útil restante</string>
+    <string name="home_tile_workdays_other">dias úteis restantes</string>
+    <string name="home_banner_detection_label">Corrigir detecção</string>
+    <string name="home_banner_office_label">Definir escritório</string>
+    <string name="home_last_week_title">Semana passada · %1$s</string>
+    <string name="home_previous_months">Últimos meses</string>
+    <string name="home_previous_weeks">Últimas semanas</string>
+    <string name="home_period_met_description">Meta batida</string>
+    <string name="home_period_row_description">%1$s: %2$d de %3$d</string>
+    <string name="home_no_goal_text">Defina quantas idas você quer e o Onsite mostra seu progresso aqui.</string>
+    <string name="home_detection_title">Detecção parada</string>
+    <string name="home_detection_message">O Onsite não consegue contar suas idas enquanto a localização não for permitida o tempo todo.</string>
+    <string name="home_detection_action">Corrigir</string>
+    <string name="home_office_title">Escritório não definido</string>
+    <string name="home_office_message">Escolha onde fica seu escritório para o Onsite contar suas idas.</string>
+    <string name="home_office_action">Definir escritório</string>
 </resources>
