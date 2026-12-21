@@ -29,6 +29,7 @@ import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.ui.LocalNavPillClearance
 import io.github.hespius.onsite.ui.component.ListRow
 import io.github.hespius.onsite.ui.component.OnResumeEffect
 import io.github.hespius.onsite.ui.component.OnsiteCard
@@ -40,12 +41,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-private val NavPillClearance = 96.dp
 private val TimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-
-/** Transitional entry point of the old shell, which has no sub-screen navigation. T20 calls [SettingsRoute] instead. */
-@Composable
-fun SettingsScreen() = SettingsRoute()
 
 /** Hilt-backed entry point of the Settings tab. Re-reads the detection health every time the app resumes. */
 @Composable
@@ -110,7 +106,7 @@ fun SettingsScreen(
             RowDivider()
             SettingsRow("detection", stringResource(R.string.settings_row_detection), null, callbacks.onOpenDetection)
         }
-        Spacer(Modifier.height(NavPillClearance))
+        Spacer(Modifier.height(LocalNavPillClearance.current))
     }
 }
 

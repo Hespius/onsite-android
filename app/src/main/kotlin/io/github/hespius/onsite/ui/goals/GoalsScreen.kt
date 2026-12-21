@@ -27,7 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.domain.model.Cadence
@@ -64,13 +64,6 @@ fun GoalsRoute(
         )
     GoalsScreen(state, callbacks, onBack)
 }
-
-/**
- * Transitional entry point for the old shell, which shows Goals as a tab without a back action.
- * T20 replaces the call in OnsiteApp with [GoalsRoute] and removes this function.
- */
-@Composable
-fun GoalsScreen() = GoalsRoute(onBack = {})
 
 @Composable
 fun GoalsScreen(

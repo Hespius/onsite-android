@@ -6,6 +6,7 @@
     <string name="save">Salvar</string>
     <plurals name="segment_bar_description">
         <item quantity="one">%1$d de %2$d ida</item>
+        <item quantity="many">%1$d de %2$d idas</item>
         <item quantity="other">%1$d de %2$d idas</item>
     </plurals>
     <string name="back">Voltar</string>

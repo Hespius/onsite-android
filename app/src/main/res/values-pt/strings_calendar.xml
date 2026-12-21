@@ -7,7 +7,6 @@
     <string name="calendar_legend_manual">Manuais</string>
     <string name="calendar_legend_vacation">Férias</string>
     <string name="calendar_legend_absence">Folga</string>
-    <string name="calendar_month_count">%1$d idas neste mês</string>
     <string name="day_attended">Fui ao escritório</string>
     <string name="day_not_attended">Não fui</string>
     <string name="day_vacation">Férias</string>

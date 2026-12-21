@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_privacy">Your location never leaves this phone: Onsite has no internet access and no backup.</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_fact_fence">Only a virtual fence exists around your office. Onsite does not follow your route.</string>
     <string name="privacy_fact_internet">Your location never leaves this phone. The app has no internet access.</string>

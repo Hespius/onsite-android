@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#B8F28B</color>
+    <!-- Window background before Compose draws: the default dark theme background, so there is no white flash. -->
+    <color name="window_background">#0E1211</color>
 </resources>

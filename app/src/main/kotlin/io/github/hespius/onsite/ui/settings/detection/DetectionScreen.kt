@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,7 +51,6 @@ import io.github.hespius.onsite.ui.theme.OnsiteSizes
 import io.github.hespius.onsite.ui.theme.OnsiteSpacing
 import io.github.hespius.onsite.ui.theme.WarningColors
 
-private val NavPillClearance = 96.dp
 private val StatusIconSize = 32.dp
 private const val STACKED_FONT_SCALE = 1.3f
 
@@ -113,7 +110,6 @@ fun DetectionScreen(
         TextButton(onClick = onOpenExplainer, modifier = Modifier.heightIn(min = OnsiteSizes.touchTarget).testTag("open_explainer")) {
             Text(stringResource(R.string.detection_open_explainer))
         }
-        Spacer(Modifier.height(NavPillClearance))
     }
 }
 
