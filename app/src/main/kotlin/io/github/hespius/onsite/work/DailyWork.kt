@@ -12,6 +12,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.hespius.onsite.domain.model.NotificationPreferences
+import io.github.hespius.onsite.domain.port.input.CheckDetection
 import io.github.hespius.onsite.domain.port.input.CheckSchedule
 import io.github.hespius.onsite.domain.port.input.RecordOfficeTransition
 import io.github.hespius.onsite.domain.port.input.RefreshProgress
@@ -28,6 +29,8 @@ interface WorkEntryPoint {
     fun recordOfficeTransition(): RecordOfficeTransition
 
     fun checkSchedule(): CheckSchedule
+
+    fun checkDetection(): CheckDetection
 }
 
 private fun Context.workEntryPoint() = EntryPointAccessors.fromApplication(applicationContext, WorkEntryPoint::class.java)
@@ -38,12 +41,21 @@ class MidnightRefreshWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val entryPoint = applicationContext.workEntryPoint()
-        entryPoint.recordOfficeTransition().evaluate()
-        entryPoint.refreshProgress().refresh()
-        DailyWorkScheduler.scheduleMidnightRefresh(applicationContext)
+        try {
+            runMidnightRefresh(applicationContext.workEntryPoint())
+        } finally {
+            // Rescheduling must survive a failing refresh or detection check.
+            DailyWorkScheduler.scheduleMidnightRefresh(applicationContext)
+        }
         return Result.success()
     }
+}
+
+/** Closes yesterday's open session, redraws for the new day and re-checks detection health. */
+internal suspend fun runMidnightRefresh(entryPoint: WorkEntryPoint) {
+    entryPoint.recordOfficeTransition().evaluate()
+    entryPoint.refreshProgress().refresh()
+    entryPoint.checkDetection().check()
 }
 
 /** At the configured time on each day: warns when the goal is at risk. */
