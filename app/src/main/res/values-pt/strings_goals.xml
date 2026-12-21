@@ -6,10 +6,21 @@
     <string name="goals_per_month">%1$d por mês</string>
     <string name="goals_per_week">%1$d por semana</string>
     <string name="goals_since">desde %1$s</string>
-    <string name="goals_in_force">vigente</string>
+    <string name="goals_in_force">Em vigor</string>
     <string name="goals_delete">Excluir meta</string>
     <string name="goals_cadence_monthly">Mensal</string>
     <string name="goals_cadence_weekly">Semanal</string>
     <string name="goals_target">Idas</string>
     <string name="goals_start">Começa em %1$s</string>
+    <string name="goals_title">Metas</string>
+    <string name="goals_decrease">Diminuir idas</string>
+    <string name="goals_increase">Aumentar idas</string>
+    <string name="goals_remove_title">Excluir meta?</string>
+    <string name="goals_remove_message">A meta de %1$s desde %2$s será removida.</string>
+    <string name="goals_remove_confirm">Excluir</string>
+    <plurals name="goals_target_value">
+        <item quantity="one">%1$d ida</item>
+        <item quantity="many">%1$d idas</item>
+        <item quantity="other">%1$d idas</item>
+    </plurals>
 </resources>
