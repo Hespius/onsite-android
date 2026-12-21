@@ -10,3 +10,5 @@ Short records of the decisions that shaped Onsite, in the format of Michael Nyga
 | [0004](0004-goal-rules-and-vacation.md) | Goals as dated rules; only vacation lowers a target |
 | [0005](0005-local-only-data.md) | Data never leaves the phone |
 | [0006](0006-framework-free-domain-and-hilt-at-the-edge.md) | Framework-free domain; Hilt only at the edges |
+| [0007](0007-ui-structure-and-boundary-exceptions.md) | Stateless Route/Screen UI; the accepted UI boundary exceptions |
+| [0008](0008-appearance-and-detection-health.md) | Appearance and detection health go through the domain |
