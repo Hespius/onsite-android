@@ -5,6 +5,13 @@
     <string name="channel_schedule">Meta em risco</string>
     <string name="channel_schedule_description">Quando a meta do período precisa de atenção</string>
 
+    <string name="channel_detection">Alertas de detecção</string>
+    <string name="channel_detection_description">Quando as idas não podem mais ser detectadas</string>
+    <string name="detection_title">Detecção de idas parada</string>
+    <string name="detection_text_location">A localização está desativada, então as idas não estão sendo contadas.</string>
+    <string name="detection_text_background">A localização em segundo plano está desativada, então as idas não estão sendo contadas.</string>
+    <string name="detection_text_both">A localização e a localização em segundo plano estão desativadas, então as idas não estão sendo contadas.</string>
+
     <string name="presence_title">Presença registrada hoje</string>
     <string name="presence_text_goal">%1$d de %2$d no período</string>
     <string name="presence_text_goal_met">%1$d de %2$d: meta batida ✓</string>
