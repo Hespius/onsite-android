@@ -13,4 +13,29 @@
     <string name="home_setup_title">Finish the setup</string>
     <string name="home_setup_text">Onsite needs the office location and a few permissions to count visits automatically.</string>
     <string name="home_setup_action">Open settings</string>
+    <string name="home_goal_chip_monthly">Monthly goal</string>
+    <string name="home_goal_chip_weekly">Weekly goal</string>
+    <string name="home_wordmark">onsite</string>
+    <plurals name="home_count_of">
+        <item quantity="one">of %1$d visit</item>
+        <item quantity="other">of %1$d visits</item>
+    </plurals>
+    <string name="home_tile_remaining_one">visit to go</string>
+    <string name="home_tile_remaining_other">visits to go</string>
+    <string name="home_tile_workdays_one">workday left</string>
+    <string name="home_tile_workdays_other">workdays left</string>
+    <string name="home_banner_detection_label">Fix detection</string>
+    <string name="home_banner_office_label">Set office</string>
+    <string name="home_last_week_title">Last week · %1$s</string>
+    <string name="home_previous_months">Previous months</string>
+    <string name="home_previous_weeks">Previous weeks</string>
+    <string name="home_period_met_description">Goal met</string>
+    <string name="home_period_row_description">%1$s: %2$d of %3$d</string>
+    <string name="home_no_goal_text">Set how many visits you want and Onsite shows your progress here.</string>
+    <string name="home_detection_title">Detection stopped</string>
+    <string name="home_detection_message">Onsite cannot count your visits until location is allowed all the time.</string>
+    <string name="home_detection_action">Fix</string>
+    <string name="home_office_title">Office not set</string>
+    <string name="home_office_message">Choose where your office is so Onsite can count your visits.</string>
+    <string name="home_office_action">Set office</string>
 </resources>
