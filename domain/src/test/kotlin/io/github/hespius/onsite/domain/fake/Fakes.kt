@@ -1,11 +1,14 @@
 package io.github.hespius.onsite.domain.fake
 
+import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PresenceSession
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import io.github.hespius.onsite.domain.port.output.AppearancePublisher
+import io.github.hespius.onsite.domain.port.output.AppearanceRepository
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
 import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
@@ -180,5 +183,26 @@ class RecordingGeofenceRegistrar : GeofenceRegistrar {
 
     override suspend fun unregister() {
         registered = null
+    }
+}
+
+/** Holds null until an appearance is saved, like a fresh install. */
+class InMemoryAppearanceRepository(
+    initial: Appearance? = null,
+) : AppearanceRepository {
+    private val state = MutableStateFlow(initial)
+
+    override fun observe(): Flow<Appearance?> = state
+
+    override suspend fun save(appearance: Appearance) {
+        state.value = appearance
+    }
+}
+
+class RecordingAppearancePublisher : AppearancePublisher {
+    val published = mutableListOf<Appearance>()
+
+    override suspend fun publish(appearance: Appearance) {
+        published += appearance
     }
 }

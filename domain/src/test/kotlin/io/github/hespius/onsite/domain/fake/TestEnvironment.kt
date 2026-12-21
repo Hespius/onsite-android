@@ -5,6 +5,7 @@ import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.policy.DailyPresencePolicy
 import io.github.hespius.onsite.domain.service.ProgressService
+import io.github.hespius.onsite.domain.usecase.ManageAppearanceService
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -23,8 +24,11 @@ class TestEnvironment(
     val notifier = RecordingNotifier()
     val publisher = RecordingProgressPublisher()
     val geofence = RecordingGeofenceRegistrar()
+    val appearances = InMemoryAppearanceRepository()
+    val appearancePublisher = RecordingAppearancePublisher()
     val presencePolicy = DailyPresencePolicy()
 
+    val manageAppearance = ManageAppearanceService(appearances, appearancePublisher)
     val progress = ProgressService(days, rules, publisher, clock)
 
     suspend fun eightPerMonth() = rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 8, cadence = Cadence.MONTHLY))
