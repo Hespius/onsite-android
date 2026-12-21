@@ -52,6 +52,10 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     androidResources {
         localeFilters += listOf("en", "pt")
     }
@@ -71,6 +75,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.material.kolor)
 
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.navigation.compose)
@@ -80,4 +85,9 @@ dependencies {
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotest.assertions)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
