@@ -9,4 +9,9 @@
     <string name="settings_radius">Raio: %1$d m</string>
     <string name="settings_save_radius">Salvar raio</string>
     <string name="settings_clear_office">Remover escritório</string>
+    <string name="office_radius_value">%1$d m</string>
+    <string name="office_radius_hint">Um raio menor é mais preciso. Um maior tolera oscilações do GPS e conta a ida mais cedo.</string>
+    <string name="office_remove_title">Remover o escritório?</string>
+    <string name="office_remove_message">A contagem automática para até você definir um escritório de novo. Suas idas são mantidas.</string>
+    <string name="office_remove_confirm">Remover</string>
 </resources>

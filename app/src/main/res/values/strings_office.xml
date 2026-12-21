@@ -9,4 +9,9 @@
     <string name="settings_radius">Radius: %1$d m</string>
     <string name="settings_save_radius">Save radius</string>
     <string name="settings_clear_office">Remove office</string>
+    <string name="office_radius_value">%1$d m</string>
+    <string name="office_radius_hint">A smaller radius is more precise. A larger one tolerates GPS drift and counts you sooner.</string>
+    <string name="office_remove_title">Remove the office?</string>
+    <string name="office_remove_message">Automatic counting stops until you set an office again. Your visits are kept.</string>
+    <string name="office_remove_confirm">Remove</string>
 </resources>
