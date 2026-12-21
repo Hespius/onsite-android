@@ -1,0 +1,364 @@
+package io.github.hespius.onsite.adapter.widget
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.testing.unit.hasContentDescription
+import androidx.glance.testing.unit.hasText
+import androidx.glance.testing.unit.hasTextEqualTo
+import androidx.test.core.app.ApplicationProvider
+import io.github.hespius.onsite.domain.model.Appearance
+import io.github.hespius.onsite.domain.model.Cadence
+import io.github.hespius.onsite.domain.model.ColorSource
+import io.github.hespius.onsite.domain.model.DayVisit
+import io.github.hespius.onsite.domain.model.ThemeMode
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.shouldBe
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+/**
+ * Contract for the implementer (all `internal` in package io.github.hespius.onsite.adapter.widget):
+ *
+ *  - `object WidgetSizes { val Ring: DpSize; val Wide: DpSize; val Strip: DpSize; val Square: DpSize; val Large: DpSize }`
+ *    the five Responsive sizes (1x1, 2x1, 4x1, 2x2, 4x2). OnsiteWidget.sizeMode is Responsive(these five).
+ *  - `@Composable fun WidgetContent(state: WidgetState?)` picks the layout from LocalSize.current (one of WidgetSizes).
+ *  - `data class WidgetPalette(val background: Color, val onBackground: Color, val accent: Color, ...)` and
+ *    `fun widgetColors(appearance: Appearance, isSystemDark: Boolean): WidgetPalette`.
+ *  - `fun widgetTapUri(state: WidgetState?): String?`: deep link a tap opens; null means just open the app.
+ *
+ * Expected texts are English (default Robolectric locale); the pt tests use the pt resources.
+ */
+@RunWith(RobolectricTestRunner::class)
+class WidgetLayoutTest {
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    private val december = LocalDate.of(2026, 12, 1)
+
+    private val month =
+        WidgetState(
+            periodStart = december,
+            cadence = Cadence.MONTHLY,
+            attended = 5,
+            target = 8,
+            attendedThisMonth = 5,
+            lastVisit = LocalDate.of(2026, 12, 16),
+            remainingWorkdays = 8,
+            lastWeek = (14..18).map { DayVisit(LocalDate.of(2026, 12, it), visited = it == 16) },
+            previousPeriods =
+                listOf(
+                    WidgetPeriodResult(LocalDate.of(2026, 11, 1), Cadence.MONTHLY, attended = 9, target = 8),
+                    WidgetPeriodResult(LocalDate.of(2026, 10, 1), Cadence.MONTHLY, attended = 7, target = 8),
+                ),
+            canDetect = true,
+            appearance = Appearance.DEFAULT,
+        )
+
+    private fun render(
+        state: WidgetState?,
+        size: DpSize,
+        check: androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest.() -> Unit,
+    ) = runGlanceAppWidgetUnitTest {
+        setContext(context)
+        setAppWidgetSize(size)
+        provideComposable { WidgetContent(state) }
+        check()
+    }
+
+    private fun androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest.shows(vararg texts: String) =
+        texts.forEach { onNode(hasTextEqualTo(it)).assertExists() }
+
+    private fun androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest.hidden(vararg texts: String) =
+        texts.forEach { onNode(hasText(it)).assertDoesNotExist() }
+
+    // --- sizes ---
+
+    @Test
+    fun theOneByOneWidgetShowsOnlyTheCountInsideTheRing() =
+        render(month, WidgetSizes.Ring) {
+            shows("5/8")
+            hidden("December", "3 to go", "Last visit: Wed, Dec 16")
+        }
+
+    @Test
+    fun theTwoByOneWidgetShowsCountMonthAndWhatIsLeft() =
+        render(month, WidgetSizes.Wide) {
+            shows("5 / 8", "December", "3 to go")
+            hidden("Last visit: Wed, Dec 16", "Last week")
+        }
+
+    @Test
+    fun theFourByOneStripAddsWorkdaysAndTheLastVisit() =
+        render(month, WidgetSizes.Strip) {
+            shows("5 / 8", "3 to go in December", "8 workdays", "Last visit: Wed, Dec 16")
+            hidden("Last week")
+        }
+
+    @Test
+    fun theTwoByTwoWidgetShowsMonthBigCountRemainingAndLastVisit() =
+        render(month, WidgetSizes.Square) {
+            shows("December", "5", "of 8", "3 to go", "Last visit: Wed, Dec 16")
+            hidden("Last week")
+        }
+
+    @Test
+    fun theFourByTwoWidgetAddsLastWeekAndThePreviousPeriods() =
+        render(month, WidgetSizes.Large) {
+            shows("December", "5", "of 8", "3 to go · 8 workdays")
+            shows("Last week", "Mon", "Tue", "Wed", "Thu", "Fri", "14", "15", "16", "17", "18")
+            shows("November 9/8 ✓ · October 7/8")
+        }
+
+    @Test
+    fun withoutAVisitTheLastVisitLineIsOmitted() =
+        render(month.copy(lastVisit = null), WidgetSizes.Square) {
+            shows("5", "of 8")
+            hidden("Last visit: Wed, Dec 16")
+        }
+
+    @Test
+    fun beforeTheFirstSnapshotEverySizeAsksToOpenTheApp() {
+        listOf(WidgetSizes.Ring, WidgetSizes.Wide, WidgetSizes.Strip, WidgetSizes.Square, WidgetSizes.Large).forEach { size ->
+            render(null, size) { shows("Open Onsite to start") }
+        }
+    }
+
+    // --- states ---
+
+    @Test
+    fun aMetGoalSaysSoInPlaceOfWhatIsLeft() =
+        render(
+            month.copy(periodStart = LocalDate.of(2026, 11, 1), attended = 9, target = 8, remainingWorkdays = 0),
+            WidgetSizes.Square,
+        ) {
+            shows("November", "9", "of 8", "Goal met")
+            hidden("0 to go")
+        }
+
+    @Test
+    fun withoutAGoalTheWidgetCountsVisitsAndInvitesToSetOne() =
+        render(month.copy(target = null), WidgetSizes.Square) {
+            shows("5", "visits this month", "Set goal →")
+            hidden("of 8")
+        }
+
+    @Test
+    fun withoutAGoalAnyTapGoesToTheGoalSettings() {
+        widgetTapUri(month.copy(target = null)) shouldBe "onsite://settings/goals"
+        render(month.copy(target = null), WidgetSizes.Square) { onNode(androidx.glance.testing.unit.hasClickAction()).assertExists() }
+    }
+
+    @Test
+    fun whenDetectionStoppedTheWidgetSaysVisitsAreNotCounted() =
+        render(month.copy(canDetect = false), WidgetSizes.Square) {
+            shows("Detection stopped", "5", "of 8", "Visits are not being counted. Tap to fix.")
+        }
+
+    @Test
+    fun whenDetectionStoppedTheTapGoesToTheDetectionSettings() {
+        widgetTapUri(month.copy(canDetect = false)) shouldBe "onsite://settings/detection"
+        render(month.copy(canDetect = false), WidgetSizes.Square) { onNode(androidx.glance.testing.unit.hasClickAction()).assertExists() }
+    }
+
+    @Test
+    fun detectionStoppedWinsOverMissingGoalForTheTap() {
+        widgetTapUri(month.copy(canDetect = false, target = null)) shouldBe "onsite://settings/detection"
+    }
+
+    @Test
+    fun aHealthyWidgetWithAGoalJustOpensTheApp() {
+        widgetTapUri(month) shouldBe null
+        widgetTapUri(null) shouldBe null
+    }
+
+    @Test
+    fun theWeeklyGoalShowsThisWeekRemainingAndTheMonthTotal() =
+        render(
+            month.copy(periodStart = LocalDate.of(2026, 12, 14), cadence = Cadence.WEEKLY, attended = 2, target = 3, attendedThisMonth = 7),
+            WidgetSizes.Square,
+        ) {
+            shows("This week", "2", "of 3", "1 to go", "7 visits this month")
+        }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun theMonthlyTwoByTwoIsTranslatedToPortuguese() =
+        render(month, WidgetSizes.Square) {
+            shows("Dezembro", "5", "de 8", "faltam 3")
+        }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun theStatesAreTranslatedToPortuguese() {
+        render(month.copy(target = null), WidgetSizes.Square) { shows("idas neste mês", "Definir meta →") }
+        render(month.copy(canDetect = false), WidgetSizes.Square) { shows("Detecção parada") }
+        render(month.copy(attended = 8, target = 8), WidgetSizes.Square) { shows("Meta batida") }
+        render(
+            month.copy(periodStart = LocalDate.of(2026, 12, 14), cadence = Cadence.WEEKLY, attended = 2, target = 3),
+            WidgetSizes.Square,
+        ) { shows("Esta semana", "falta 1") }
+    }
+
+    // --- theme ---
+
+    @Test
+    fun aForcedDarkThemeStaysDarkWhenTheSystemIsLight() {
+        val palette = widgetColors(Appearance(ThemeMode.DARK, ColorSource.Seed(0xFFB8F28B.toInt())), isSystemDark = false)
+
+        palette.background.luminance() shouldBeLessThan 0.2f
+        palette.onBackground.luminance() shouldBeGreaterThan 0.6f
+    }
+
+    @Test
+    fun aForcedLightThemeStaysLightWhenTheSystemIsDark() {
+        val palette = widgetColors(Appearance(ThemeMode.LIGHT, ColorSource.Seed(0xFFB8F28B.toInt())), isSystemDark = true)
+
+        palette.background.luminance() shouldBeGreaterThan 0.6f
+        palette.onBackground.luminance() shouldBeLessThan 0.2f
+    }
+
+    @Test
+    fun theSystemThemeFollowsTheSystemMode() {
+        val appearance = Appearance(ThemeMode.SYSTEM, ColorSource.Seed(0xFFB8F28B.toInt()))
+
+        widgetColors(appearance, isSystemDark = true).background.luminance() shouldBeLessThan 0.2f
+        widgetColors(appearance, isSystemDark = false).background.luminance() shouldBeGreaterThan 0.6f
+    }
+
+    @Test
+    fun theDefaultDarkAppearanceUsesTheDesignTokens() {
+        val palette = widgetColors(Appearance.DEFAULT, isSystemDark = false)
+
+        palette.background shouldBe Color(0xFF0E1211)
+        palette.accent shouldBe Color(0xFFB8F28B)
+    }
+
+    @Test
+    fun anotherSeedChangesTheAccent() {
+        val lime = widgetColors(Appearance.DEFAULT, isSystemDark = true).accent
+        val blue = widgetColors(Appearance(ThemeMode.DARK, ColorSource.Seed(0xFF7CC7FF.toInt())), isSystemDark = true).accent
+
+        (lime == blue) shouldBe false
+    }
+
+    // --- real launcher sizes ---
+
+    /** What Glance Responsive does: the largest declared size that fits, else the smallest declared one. */
+    private fun glanceSelects(
+        available: DpSize,
+        declared: Collection<DpSize>,
+    ): DpSize =
+        declared
+            .filter { it.width <= available.width && it.height <= available.height }
+            .maxByOrNull { it.width.value * it.height.value }
+            ?: declared.minBy { it.width.value * it.height.value }
+
+    private val realSizes =
+        listOf(
+            Triple("portrait 1x1", DpSize(57.dp, 102.dp), WidgetLayout.Ring),
+            Triple("portrait 2x1", DpSize(130.dp, 102.dp), WidgetLayout.Wide),
+            Triple("portrait 4x1", DpSize(276.dp, 102.dp), WidgetLayout.Strip),
+            Triple("portrait 2x2", DpSize(130.dp, 220.dp), WidgetLayout.Square),
+            Triple("portrait 4x2", DpSize(276.dp, 220.dp), WidgetLayout.Large),
+            Triple("landscape 2x1", DpSize(269.dp, 51.dp), WidgetLayout.Wide),
+            Triple("landscape 2x2", DpSize(269.dp, 117.dp), WidgetLayout.Square),
+            Triple("landscape 4x2", DpSize(553.dp, 117.dp), WidgetLayout.Large),
+        )
+
+    @Test
+    fun theLayoutIsChosenForTheSizeTheLauncherReallyOffers() {
+        realSizes.forEach { (name, size, expected) ->
+            layoutFor(size) shouldBe expected
+            name shouldBe name
+        }
+    }
+
+    @Test
+    fun theDeclaredResponsiveSizesLetGlanceReachEveryLayoutOnRealLaunchers() {
+        realSizes.forEach { (name, available, expected) ->
+            val selected = glanceSelects(available, WidgetSizes.all)
+            "$name -> ${layoutFor(selected)}" shouldBe "$name -> $expected"
+        }
+    }
+
+    @Test
+    fun theDefaultTwoByTwoInPortraitShowsTheSquareLayoutNotTheRing() =
+        render(month, DpSize(130.dp, 220.dp)) {
+            shows("Last visit: Wed, Dec 16", "of 8")
+            hidden("Last week", "5/8")
+        }
+
+    @Test
+    fun portraitTwoByOneShowsTheWideLayout() =
+        render(month, DpSize(130.dp, 102.dp)) {
+            shows("5 / 8", "3 to go")
+            hidden("5/8", "8 workdays")
+        }
+
+    @Test
+    fun portraitFourByOneShowsTheStrip() =
+        render(month, DpSize(276.dp, 102.dp)) { shows("8 workdays", "Last visit: Wed, Dec 16") }
+
+    @Test
+    fun portraitFourByTwoShowsLastWeek() =
+        render(month, DpSize(276.dp, 220.dp)) { shows("Last week", "November 9/8 ✓ · October 7/8") }
+
+    @Test
+    fun landscapeTwoByOneShowsTheWideLayout() =
+        render(month, DpSize(269.dp, 51.dp)) { shows("5 / 8", "3 to go") }
+
+    @Test
+    fun landscapeTwoByTwoShowsTheSquareLayout() =
+        render(month, DpSize(269.dp, 117.dp)) { shows("Last visit: Wed, Dec 16", "of 8") }
+
+    @Test
+    fun landscapeFourByTwoShowsLastWeek() =
+        render(month, DpSize(553.dp, 117.dp)) { shows("Last week") }
+
+    // --- wording and accessibility ---
+
+    @Test
+    fun oneVisitWithoutAGoalReadsInTheSingular() =
+        render(month.copy(target = null, attended = 1, attendedThisMonth = 1), WidgetSizes.Square) {
+            shows("1", "visit this month")
+            hidden("visits this month")
+        }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun oneVisitWithoutAGoalReadsInTheSingularInPortuguese() =
+        render(month.copy(target = null, attended = 1, attendedThisMonth = 1), WidgetSizes.Square) {
+            shows("1", "ida neste mês")
+            hidden("idas neste mês")
+        }
+
+    @Test
+    fun theWidgetDescribesItsProgressInOneSentenceForScreenReaders() =
+        render(month, WidgetSizes.Ring) {
+            onNode(hasContentDescription("5 of 8")).assertExists()
+        }
+
+    @Test
+    fun theDescriptionAlsoCoversTheLargestLayout() =
+        render(month, WidgetSizes.Large) {
+            onNode(hasContentDescription("5 of 8")).assertExists()
+        }
+
+    @Test
+    fun detectionStoppedIsNotShownByColourAloneAtTheSmallSizes() {
+        listOf(WidgetSizes.Ring, WidgetSizes.Wide, WidgetSizes.Strip).forEach { size ->
+            render(month.copy(canDetect = false), size) {
+                onNode(
+                    hasText("Detection stopped").or(hasContentDescription("Detection stopped")),
+                ).assertExists()
+            }
+        }
+    }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Month names inside a sentence ("3 to go in December") are capitalized in English only. -->
+    <bool name="widget_month_lowercase_in_sentence">false</bool>
+</resources>

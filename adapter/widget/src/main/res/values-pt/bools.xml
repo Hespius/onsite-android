@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="widget_month_lowercase_in_sentence">true</bool>
+</resources>
