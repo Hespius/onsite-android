@@ -94,7 +94,7 @@ interface ProgressPublisher {
 }
 
 interface AppearanceRepository {
-    /** Emits null until the user has saved an appearance. */
+    /** Emits null or DEFAULT until the user saves an appearance. */
     fun observe(): Flow<Appearance?>
 
     suspend fun save(appearance: Appearance)

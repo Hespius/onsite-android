@@ -13,3 +13,4 @@ Today the goal is 8 visits per month; from 2028 it will be 3 per week. Vacation 
 ## Consequences
 - Switching to the weekly goal in 2028 is data, not code.
 - Changing the vacation formula is one new class plus its tests.
+- Rules are never edited in place, with one exception: `ManageGoalRules.add` on a start date that already has a rule replaces it (one rule per start date). Changing the target of a date that is already taken is a correction, not a new rule; it still never alters periods governed by earlier rules.
