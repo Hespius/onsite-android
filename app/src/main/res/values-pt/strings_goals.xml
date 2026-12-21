@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goals_explanation">Uma meta vale a partir da data de início, incluindo o mês ou a semana inteira em que ela começa.</string>
+    <string name="goals_empty">Nenhuma meta ainda. Adicione uma, por exemplo 8 idas por mês.</string>
+    <string name="goals_add">Adicionar meta</string>
+    <string name="goals_per_month">%1$d por mês</string>
+    <string name="goals_per_week">%1$d por semana</string>
+    <string name="goals_since">desde %1$s</string>
+    <string name="goals_in_force">vigente</string>
+    <string name="goals_delete">Excluir meta</string>
+    <string name="goals_cadence_monthly">Mensal</string>
+    <string name="goals_cadence_weekly">Semanal</string>
+    <string name="goals_target">Idas</string>
+    <string name="goals_start">Começa em %1$s</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notify_presence">When a visit is registered</string>
+    <string name="settings_notify_behind">When the goal is at risk</string>
+    <string name="settings_behind_time">Check every workday at %1$s</string>
+</resources>

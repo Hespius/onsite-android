@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_mark_vacation">Mark vacation</string>
+    <string name="calendar_legend_auto">Detected</string>
+    <string name="calendar_legend_manual">Added by hand</string>
+    <string name="calendar_legend_vacation">Vacation</string>
+    <string name="calendar_legend_absence">Day off</string>
+    <string name="calendar_month_count">%1$d visits in this month</string>
+    <string name="day_attended">I went to the office</string>
+    <string name="day_not_attended">I did not go</string>
+    <string name="day_vacation">Vacation</string>
+    <string name="day_absence">Day off / holiday</string>
+    <string name="day_clear">Clear</string>
+    <string name="day_status_auto">Detected automatically</string>
+    <string name="day_status_manual">Added by hand</string>
+    <string name="day_status_removed">Removed by hand</string>
+    <string name="day_status_vacation">Vacation</string>
+    <string name="day_status_absence">Day off</string>
+    <string name="day_status_none">Nothing recorded</string>
+    <string name="vacation_range_title">Vacation days</string>
+</resources>

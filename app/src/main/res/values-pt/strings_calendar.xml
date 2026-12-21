@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_previous">Mês anterior</string>
+    <string name="calendar_next">Próximo mês</string>
+    <string name="calendar_mark_vacation">Marcar férias</string>
+    <string name="calendar_legend_auto">Detectada</string>
+    <string name="calendar_legend_manual">Manual</string>
+    <string name="calendar_legend_vacation">Férias</string>
+    <string name="calendar_legend_absence">Folga</string>
+    <string name="calendar_month_count">%1$d idas neste mês</string>
+    <string name="day_attended">Fui ao escritório</string>
+    <string name="day_not_attended">Não fui</string>
+    <string name="day_vacation">Férias</string>
+    <string name="day_absence">Folga / feriado</string>
+    <string name="day_clear">Limpar</string>
+    <string name="day_status_auto">Detectada automaticamente</string>
+    <string name="day_status_manual">Adicionada manualmente</string>
+    <string name="day_status_removed">Removida manualmente</string>
+    <string name="day_status_vacation">Férias</string>
+    <string name="day_status_absence">Folga</string>
+    <string name="day_status_none">Nada registrado</string>
+    <string name="vacation_range_title">Dias de férias</string>
+</resources>

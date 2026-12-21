@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_privacy">Sua localização nunca sai deste celular: o Onsite não tem acesso à internet nem backup.</string>
+</resources>

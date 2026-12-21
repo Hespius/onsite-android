@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goals_explanation">A goal applies from its start date on, including the whole month or week in which it starts.</string>
+    <string name="goals_empty">No goal yet. Add one, e.g. 8 visits per month.</string>
+    <string name="goals_add">Add goal</string>
+    <string name="goals_per_month">%1$d per month</string>
+    <string name="goals_per_week">%1$d per week</string>
+    <string name="goals_since">since %1$s</string>
+    <string name="goals_in_force">in force</string>
+    <string name="goals_delete">Delete goal</string>
+    <string name="goals_cadence_monthly">Monthly</string>
+    <string name="goals_cadence_weekly">Weekly</string>
+    <string name="goals_target">Visits</string>
+    <string name="goals_start">Starts on %1$s</string>
+</resources>

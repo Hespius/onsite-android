@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_privacy">Your location never leaves this phone: Onsite has no internet access and no backup.</string>
+</resources>

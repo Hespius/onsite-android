@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Onsite</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Salvar</string>
+    <plurals name="segment_bar_description">
+        <item quantity="one">%1$d de %2$d ida</item>
+        <item quantity="other">%1$d de %2$d idas</item>
+    </plurals>
+    <string name="back">Voltar</string>
+    <string name="week_day_visited">%1$s: com ida</string>
+    <string name="week_day_missed">%1$s: sem ida</string>
+</resources>

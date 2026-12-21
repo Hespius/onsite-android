@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_location">Location</string>
+    <string name="health_location_hint">Needed to know when you are at the office.</string>
+    <string name="health_background">Location all the time</string>
+    <string name="health_background_hint">Choose “Allow all the time” so detection works with the app closed.</string>
+    <string name="health_notifications">Notifications</string>
+    <string name="health_notifications_hint">To tell you when a visit is registered.</string>
+    <string name="health_battery">Unrestricted battery</string>
+    <string name="health_battery_hint">Samsung phones may delay or drop detection otherwise.</string>
+    <string name="health_grant">Allow</string>
+</resources>

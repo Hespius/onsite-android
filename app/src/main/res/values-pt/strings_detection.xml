@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_location">Localização</string>
+    <string name="health_location_hint">Necessária para saber quando você está no escritório.</string>
+    <string name="health_background">Localização o tempo todo</string>
+    <string name="health_background_hint">Escolha “Permitir o tempo todo” para a detecção funcionar com o app fechado.</string>
+    <string name="health_notifications">Notificações</string>
+    <string name="health_notifications_hint">Para avisar quando uma ida for registrada.</string>
+    <string name="health_battery">Bateria sem restrições</string>
+    <string name="health_battery_hint">Em celulares Samsung a detecção pode atrasar ou falhar sem isso.</string>
+    <string name="health_grant">Permitir</string>
+</resources>
