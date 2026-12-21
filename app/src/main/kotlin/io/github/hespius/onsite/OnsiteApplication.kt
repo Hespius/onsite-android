@@ -1,6 +1,7 @@
 package io.github.hespius.onsite
 
 import android.app.Application
+import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import io.github.hespius.onsite.domain.port.input.ManagePreferences
 import io.github.hespius.onsite.domain.port.input.RecordOfficeTransition
@@ -15,12 +16,17 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
-class OnsiteApplication : Application() {
+class OnsiteApplication :
+    Application(),
+    Configuration.Provider {
     @Inject lateinit var preferences: ManagePreferences
 
     @Inject lateinit var transitions: RecordOfficeTransition
 
     @Inject lateinit var refresh: RefreshProgress
+
+    // Lets WorkManager initialize itself on first use, including where the startup provider has not run yet.
+    override val workManagerConfiguration: Configuration = Configuration.Builder().build()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
