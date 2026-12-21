@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_step_indicator">%1$d de %2$d</string>
+    <string name="setup_step_indicator_description">Passo %1$d de %2$d</string>
+    <string name="setup_office_title">Onde você trabalha?</string>
+    <string name="setup_office_body">Fique no escritório e toque no botão, ou defina depois em Ajustes. O Onsite conta uma ida quando você passa uma hora ou mais dentro da cerca.</string>
+    <string name="setup_permissions_title">Permitir a detecção</string>
+    <string name="setup_permissions_body">Corrija o que está marcado abaixo para o Onsite contar suas idas sozinho. Você também pode fazer isso depois em Ajustes.</string>
+    <string name="setup_location_denied">O Onsite precisa da sua localização exata. Permita a localização e ative “Usar local exato” nos ajustes do app e tente de novo.</string>
+    <string name="setup_open_app_settings">Abrir ajustes do app</string>
+    <string name="setup_next">Continuar</string>
+    <string name="setup_done">Concluir</string>
+    <string name="setup_next_disabled">Defina seu escritório primeiro</string>
+    <string name="setup_skip">Pular</string>
+</resources>

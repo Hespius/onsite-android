@@ -88,7 +88,7 @@ class OfficeViewModel
                     locating.value = LocatingStatus.FAILED
                     return@launch
                 }
-                val radius = state.value.radius
+                val radius = currentRadius()
                 // Saving always succeeds; registering the geofence may wait for "Allow all the time".
                 runCatching { configureOffice.set(OfficeLocation(fix.latitude, fix.longitude, radius)) }
                 locating.value = LocatingStatus.IDLE
@@ -98,10 +98,14 @@ class OfficeViewModel
         fun saveRadius() {
             viewModelScope.launch {
                 val saved = configureOffice.observe().first() ?: return@launch
-                val radius = state.value.radius
+                val radius = currentRadius()
                 runCatching { configureOffice.set(saved.copy(radiusMeters = radius)) }
             }
         }
+
+        /** Draft first, then the saved radius: [state] is stale while nobody collects it (first-run setup). */
+        private suspend fun currentRadius(): Int =
+            draftRadius.value ?: configureOffice.observe().first()?.radiusMeters ?: OfficeLocation.DEFAULT_RADIUS
 
         fun requestRemove() {
             confirmingRemoval.value = true
