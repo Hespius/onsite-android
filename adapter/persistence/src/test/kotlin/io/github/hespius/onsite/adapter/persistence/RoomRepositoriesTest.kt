@@ -5,16 +5,20 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
+import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
+import io.github.hespius.onsite.domain.model.ColorSource
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PresenceSession
+import io.github.hespius.onsite.domain.model.ThemeMode
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -101,5 +105,159 @@ class RoomRepositoriesTest {
             office.clear()
             office.get().shouldBeNull()
             preferences.get() shouldBe custom
+        }
+
+    @Test
+    fun appearanceEmitsNullBeforeAnythingIsSaved() =
+        runTest {
+            PersistenceAdapter(db).appearance.observe().test {
+                awaitItem().shouldBeNull()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun appearanceRoundTripsEachThemeModeWithASeed() =
+        runTest {
+            val repository = PersistenceAdapter(db).appearance
+            ThemeMode.entries.forEach { mode ->
+                val appearance = Appearance(mode, ColorSource.Seed(0xFF3366CC.toInt()))
+                repository.save(appearance)
+                repository.observe().first() shouldBe appearance
+            }
+        }
+
+    @Test
+    fun appearanceRoundTripsTheWallpaperColorSource() =
+        runTest {
+            val repository = PersistenceAdapter(db).appearance
+            val appearance = Appearance(ThemeMode.SYSTEM, ColorSource.Wallpaper)
+
+            repository.save(appearance)
+
+            repository.observe().first() shouldBe appearance
+        }
+
+    @Test
+    fun appearanceEmitsEachSavedChange() =
+        runTest {
+            val repository = PersistenceAdapter(db).appearance
+            val light = Appearance(ThemeMode.LIGHT, ColorSource.Wallpaper)
+
+            repository.observe().test {
+                awaitItem().shouldBeNull()
+                repository.save(Appearance.DEFAULT)
+                awaitItem() shouldBe Appearance.DEFAULT
+                repository.save(light)
+                awaitItem() shouldBe light
+            }
+        }
+
+    @Test
+    fun appearanceFallsBackToTheDefaultSeedWhenTheStoredSeedIsMissing() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            adapter.preferences.save(NotificationPreferences())
+            adapter.appearance.save(Appearance(ThemeMode.LIGHT, ColorSource.Seed(0xFF3366CC.toInt())))
+            db.openHelper.writableDatabase.execSQL(
+                "UPDATE settings SET colorSource = 'SEED', seedArgb = NULL WHERE id = 1",
+            )
+
+            adapter.appearance.observe().first() shouldBe
+                Appearance(ThemeMode.LIGHT, Appearance.DEFAULT.colorSource)
+        }
+
+    @Test
+    fun appearanceFallsBackToTheDefaultSeedWhenTheStoredSeedIsNotOpaque() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            adapter.preferences.save(NotificationPreferences())
+            adapter.appearance.save(Appearance(ThemeMode.SYSTEM, ColorSource.Seed(0xFF3366CC.toInt())))
+            db.openHelper.writableDatabase.execSQL(
+                "UPDATE settings SET colorSource = 'SEED', seedArgb = ${0x803366CC} WHERE id = 1",
+            )
+
+            adapter.appearance.observe().first() shouldBe
+                Appearance(ThemeMode.SYSTEM, Appearance.DEFAULT.colorSource)
+        }
+
+    @Test
+    fun savingAppearanceKeepsOfficeAndPreferences() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            val location = OfficeLocation(-23.56, -46.65, 200)
+            val custom = NotificationPreferences(notifyPresence = false, behindScheduleTime = LocalTime.of(8, 30))
+            adapter.office.save(location)
+            adapter.preferences.save(custom)
+
+            adapter.appearance.save(Appearance(ThemeMode.LIGHT, ColorSource.Wallpaper))
+            adapter.detection.save(true)
+
+            adapter.office.get() shouldBe location
+            adapter.preferences.get() shouldBe custom
+        }
+
+    @Test
+    fun detectionWasNotWorkingBeforeAnythingIsSaved() =
+        runTest {
+            PersistenceAdapter(db).detection.wasDetecting() shouldBe false
+        }
+
+    @Test
+    fun detectionStateRoundTripsTrueThenFalse() =
+        runTest {
+            val repository = PersistenceAdapter(db).detection
+
+            repository.save(true)
+            repository.wasDetecting() shouldBe true
+            repository.save(false)
+            repository.wasDetecting() shouldBe false
+        }
+
+    @Test
+    fun savingOfficeAndPreferencesKeepsAppearanceAndDetectionState() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            val light = Appearance(ThemeMode.LIGHT, ColorSource.Wallpaper)
+            adapter.appearance.save(light)
+            adapter.detection.save(true)
+
+            adapter.office.save(OfficeLocation(-23.56, -46.65, 200))
+            adapter.appearance.observe().first() shouldBe light
+            adapter.detection.wasDetecting() shouldBe true
+
+            adapter.office.clear()
+            adapter.appearance.observe().first() shouldBe light
+            adapter.detection.wasDetecting() shouldBe true
+
+            adapter.preferences.save(NotificationPreferences(notifyPresence = false))
+            adapter.appearance.observe().first() shouldBe light
+            adapter.detection.wasDetecting() shouldBe true
+        }
+
+    @Test
+    fun appearanceAndDetectionStateBothPersistWhenTheyCreateTheFirstRow() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            val light = Appearance(ThemeMode.LIGHT, ColorSource.Wallpaper)
+
+            adapter.appearance.save(light)
+            adapter.detection.save(true)
+
+            adapter.appearance.observe().first() shouldBe light
+            adapter.detection.wasDetecting() shouldBe true
+        }
+
+    @Test
+    fun detectionStateSavedFirstSurvivesTheFirstAppearanceSave() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            val light = Appearance(ThemeMode.LIGHT, ColorSource.Wallpaper)
+
+            adapter.detection.save(true)
+            adapter.appearance.save(light)
+
+            adapter.detection.wasDetecting() shouldBe true
+            adapter.appearance.observe().first() shouldBe light
         }
 }

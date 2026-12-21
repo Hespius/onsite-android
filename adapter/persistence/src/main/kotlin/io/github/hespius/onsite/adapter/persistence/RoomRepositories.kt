@@ -1,13 +1,18 @@
 package io.github.hespius.onsite.adapter.persistence
 
+import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
+import io.github.hespius.onsite.domain.model.ColorSource
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PresenceSession
+import io.github.hespius.onsite.domain.model.ThemeMode
+import io.github.hespius.onsite.domain.port.output.AppearanceRepository
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
+import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
@@ -19,6 +24,10 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 private const val MINUTES_PER_HOUR = 60
+private const val SOURCE_SEED = "SEED"
+private const val SOURCE_WALLPAPER = "WALLPAPER"
+private const val OPAQUE_ALPHA = 0xFF
+private const val ALPHA_SHIFT = 24
 
 internal class RoomDayRecordRepository(
     private val dao: DayRecordDao,
@@ -75,13 +84,11 @@ internal class RoomOfficeRepository(
     override suspend fun get(): OfficeLocation? = dao.get()?.office()
 
     override suspend fun save(location: OfficeLocation) {
-        val current = dao.get() ?: SettingsEntity()
-        dao.upsert(current.copy(officeLatitude = location.latitude, officeLongitude = location.longitude, officeRadiusMeters = location.radiusMeters))
+        dao.saveOffice(location.latitude, location.longitude, location.radiusMeters)
     }
 
     override suspend fun clear() {
-        val current = dao.get() ?: return
-        dao.upsert(current.copy(officeLatitude = null, officeLongitude = null, officeRadiusMeters = null))
+        dao.updateOffice(null, null, null)
     }
 
     private fun SettingsEntity.office(): OfficeLocation? {
@@ -99,14 +106,11 @@ internal class RoomPreferencesRepository(
     override suspend fun get(): NotificationPreferences = (dao.get() ?: SettingsEntity()).preferences()
 
     override suspend fun save(preferences: NotificationPreferences) {
-        val current = dao.get() ?: SettingsEntity()
         val time = preferences.behindScheduleTime
-        dao.upsert(
-            current.copy(
-                notifyPresence = preferences.notifyPresence,
-                notifyBehindSchedule = preferences.notifyBehindSchedule,
-                behindScheduleMinuteOfDay = time.hour * MINUTES_PER_HOUR + time.minute,
-            ),
+        dao.savePreferences(
+            preferences.notifyPresence,
+            preferences.notifyBehindSchedule,
+            time.hour * MINUTES_PER_HOUR + time.minute,
         )
     }
 
@@ -116,4 +120,39 @@ internal class RoomPreferencesRepository(
             notifyBehindSchedule = notifyBehindSchedule,
             behindScheduleTime = LocalTime.of(behindScheduleMinuteOfDay / MINUTES_PER_HOUR, behindScheduleMinuteOfDay % MINUTES_PER_HOUR),
         )
+}
+
+internal class RoomAppearanceRepository(
+    private val dao: SettingsDao,
+) : AppearanceRepository {
+    override fun observe(): Flow<Appearance?> = dao.observe().map { it?.appearance() }
+
+    override suspend fun save(appearance: Appearance) {
+        val source = appearance.colorSource
+        val sourceName = if (source is ColorSource.Seed) SOURCE_SEED else SOURCE_WALLPAPER
+        val seed = (source as? ColorSource.Seed)?.argb
+        dao.saveAppearance(appearance.themeMode.name, sourceName, seed)
+    }
+
+    private fun SettingsEntity.appearance(): Appearance {
+        val mode = ThemeMode.entries.firstOrNull { it.name == themeMode } ?: Appearance.DEFAULT.themeMode
+        val source =
+            if (colorSource == SOURCE_WALLPAPER) {
+                ColorSource.Wallpaper
+            } else {
+                seedArgb?.takeIf { (it ushr ALPHA_SHIFT) == OPAQUE_ALPHA }?.let { ColorSource.Seed(it) }
+                    ?: Appearance.DEFAULT.colorSource
+            }
+        return Appearance(mode, source)
+    }
+}
+
+internal class RoomDetectionStateRepository(
+    private val dao: SettingsDao,
+) : DetectionStateRepository {
+    override suspend fun wasDetecting(): Boolean = dao.get()?.detectionWasOk ?: false
+
+    override suspend fun save(canDetect: Boolean) {
+        dao.saveDetection(canDetect)
+    }
 }
