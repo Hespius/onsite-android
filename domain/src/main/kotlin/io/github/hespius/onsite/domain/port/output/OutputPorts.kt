@@ -2,6 +2,7 @@ package io.github.hespius.onsite.domain.port.output
 
 import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
@@ -101,4 +102,23 @@ interface AppearanceRepository {
 
 interface AppearancePublisher {
     suspend fun publish(appearance: Appearance)
+}
+
+interface DetectionProbe {
+    suspend fun read(): DetectionHealth
+}
+
+interface DetectionStateRepository {
+    /** False when nothing was stored yet. */
+    suspend fun wasDetecting(): Boolean
+
+    suspend fun save(canDetect: Boolean)
+}
+
+interface DetectionPublisher {
+    suspend fun publish(health: DetectionHealth)
+}
+
+interface DetectionAlerter {
+    suspend fun detectionStopped(health: DetectionHealth)
 }

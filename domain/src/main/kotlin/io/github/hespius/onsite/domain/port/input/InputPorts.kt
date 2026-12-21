@@ -3,6 +3,7 @@ package io.github.hespius.onsite.domain.port.input
 import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
@@ -94,4 +95,10 @@ interface ManageAppearance {
     fun observe(): Flow<Appearance>
 
     suspend fun save(appearance: Appearance)
+}
+
+interface CheckDetection {
+    suspend fun check()
+
+    fun observe(): Flow<DetectionHealth>
 }
