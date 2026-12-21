@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_this_week">This week</string>
+    <string name="home_remaining">%1$d to go</string>
+    <string name="home_goal_met">Goal met ✓</string>
+    <string name="home_no_goal">No goal set yet</string>
+    <string name="home_set_goal">Set a goal</string>
+    <string name="home_month_total">%1$d visits this month</string>
+    <string name="home_vacation_adjusted">Target lowered from %1$d because of %2$d vacation days</string>
+    <string name="home_history">History</string>
+    <string name="home_history_empty">Past periods will show up here.</string>
+    <string name="home_week_of">Week of %1$s</string>
+    <string name="home_setup_title">Finish the setup</string>
+    <string name="home_setup_text">Onsite needs the office location and a few permissions to count visits automatically.</string>
+    <string name="home_setup_action">Open settings</string>
+</resources>

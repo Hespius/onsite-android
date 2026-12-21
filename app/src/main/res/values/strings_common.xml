@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Onsite</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <plurals name="segment_bar_description">
+        <item quantity="one">%1$d of %2$d visit</item>
+        <item quantity="other">%1$d of %2$d visits</item>
+    </plurals>
+    <string name="back">Back</string>
+    <string name="week_day_visited">%1$s: visited</string>
+    <string name="week_day_missed">%1$s: no visit</string>
+</resources>

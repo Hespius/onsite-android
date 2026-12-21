@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_notifications">Notificações</string>
+    <string name="settings_notify_presence">Quando uma ida for registrada</string>
+    <string name="settings_notify_behind">Quando a meta estiver em risco</string>
+    <string name="settings_behind_time">Verificar todo dia útil às %1$s</string>
+</resources>

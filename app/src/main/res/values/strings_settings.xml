@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_health">Detection health</string>
+    <string name="settings_health_ok">Everything is set for automatic detection.</string>
+</resources>
