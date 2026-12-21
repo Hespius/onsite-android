@@ -20,3 +20,8 @@ The ubiquitous language of Onsite. Code, tests and docs use these words with exa
 | **Progress** | Visits, target and what remains for one period. | `PeriodProgress` |
 | **Snapshot** | What a glanceable surface shows: today's progress plus the month's total. | `ProgressSnapshot` |
 | **Behind schedule** | The visits still needed leave at most one spare workday in the period. Checked once per workday at a chosen time. | `BehindSchedulePolicy` |
+| **Detection health** | Five checks that say whether visits can be detected: location, background location ("all the time"), notifications, unrestricted battery, and not paused by unused-app restrictions. | `DetectionHealth` |
+| **Detection stopped** (*detecção parada*) | Location or background location fails, so no visit can be detected (`canDetect` is false). If only another item fails, detection is *at risk* (*em risco*). The alert fires only when `canDetect` goes from true to false. | `DetectionHealth.canDetect` |
+| **Last visit** (*última ida*) | The most recent day with a visit, up to today, automatic or manual. | `ProgressSnapshot.lastVisit` |
+| **Remaining workdays** (*dias úteis restantes*) | Workdays from the first day still available (today, if it has no visit) to the end of the period, minus vacation. | `ProgressSnapshot.remainingWorkdays` |
+| **Last week** (*semana passada*) | The most recent completed work week (Monday to Friday): the previous week on workdays, the current week on Saturday and Sunday. | `ProgressSnapshot.lastWeek` |

@@ -62,6 +62,20 @@ class HexagonalArchitectureTest {
     }
 
     @Test
+    fun `the UI imports only allowlisted adapter classes and the GoalSchedule policy`() {
+        val allowedAdapter = setOf("$base.adapter.location.DeviceLocation", "$base.adapter.location.LocationPermissions")
+        val allowedPolicy = setOf("$base.domain.policy.GoalSchedule")
+        production.files
+            .filter { it.packagee?.name?.startsWith("$base.ui") == true }
+            .assertFalse { file ->
+                file.imports.any {
+                    (it.name.startsWith("$base.adapter.") && it.name !in allowedAdapter) ||
+                        (it.name.startsWith("$base.domain.policy.") && it.name !in allowedPolicy)
+                }
+            }
+    }
+
+    @Test
     fun `every output port has an adapter`() {
         val ports =
             production.interfaces().filter { it.resideInPackage("$base.domain.port.output..") }.map { it.name }
