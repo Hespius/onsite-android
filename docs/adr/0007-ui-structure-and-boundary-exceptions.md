@@ -13,3 +13,4 @@ Date: 2026-12-21 · Status: accepted
 ## Consequences
 - Previews and screen tests are cheap; ViewModels are tested with in-memory fakes of the input ports.
 - A new boundary exception needs a new ADR and a change to the allowlist in `HexagonalArchitectureTest`.
+- `CurrentLocation` (the one-shot location fix behind *Use my current location*) is bound in the `ui` package, by `CurrentLocationModule` in `ui/settings/office/DeviceCurrentLocation.kt`. It must never be bound again in `AppModule`: Hilt would report a duplicate binding.
