@@ -10,6 +10,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.dynamicColorScheme
 import io.github.hespius.onsite.domain.model.Appearance
@@ -18,8 +19,21 @@ import io.github.hespius.onsite.domain.model.ThemeMode
 
 /** Fixed colors for day marks, readable on both light and dark dynamic schemes. */
 object MarkColors {
+    /** Amber of the dark schemes. Light schemes use [vacation] with a scheme, which is darker. */
     val vacation = Color(0xFFF2B33D)
     val goalMet = Color(0xFF2E7D32)
+
+    private val vacationOnLight = Color(0xFFB7791F)
+    private const val LIGHT_BACKGROUND_LUMINANCE = 0.5f
+    private const val DARK_TEXT_LUMINANCE = 0.179f
+
+    /** Vacation colour for [scheme]: a darker amber on light schemes keeps 3:1 against the background (WCAG 1.4.11). */
+    fun vacation(scheme: ColorScheme): Color =
+        if (scheme.background.luminance() > LIGHT_BACKGROUND_LUMINANCE) vacationOnLight else vacation
+
+    /** Black or white, whichever reads better (4.5:1) on [vacation] for [scheme]. */
+    fun onVacation(scheme: ColorScheme): Color =
+        if (vacation(scheme).luminance() > DARK_TEXT_LUMINANCE) Color.Black else Color.White
 }
 
 private val DefaultSeed = (Appearance.DEFAULT.colorSource as ColorSource.Seed).argb
