@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon foreground (108dp canvas, 66dp safe zone): a building with a check badge. -->
+<!-- Adaptive icon foreground (108dp canvas, 66dp safe zone): the Onsite pin with a door cut out.
+     Same geometry as ic_onsite_symbol (50x50), scaled 0.864 (84px symbol in the 140px tile = 43.2dp of the 72dp visible area) and centred.
+     Pin bounds: x 39.3..68.7, y 35.0..73.0. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:translateX="30"
-        android:translateY="30">
-        <!-- Building -->
+        android:scaleX="0.864"
+        android:scaleY="0.864"
+        android:translateX="32.4"
+        android:translateY="32.4">
         <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M4,46V6a2,2 0,0 1,2 -2h22a2,2 0,0 1,2 2v14h10a2,2 0,0 1,2 2v6.5a14,14 0,0 0,-17 17.5H20v-8h-7v8H4zM10,10v5h5v-5h-5zM19,10v5h5v-5h-5zM10,20v5h5v-5h-5zM19,20v5h5v-5h-5zM10,30v4h5v-4h-5z" />
-        <!-- Check badge -->
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M37,30a10,10 0,1 1,0 20a10,10 0,0 1,0 -20zM42.2,35.8l-6.7,6.7l-3.4,-3.4l-1.8,1.8l5.2,5.2l8.5,-8.5z" />
+            android:fillColor="#0E1211"
+            android:fillType="evenOdd"
+            android:pathData="M25,3c-9.4,0 -17,7.4 -17,16.6C8,31.8 25,47 25,47s17,-15.2 17,-27.4C42,10.4 34.4,3 25,3z M19,29V20a6,6 0 0,1 12,0v9z" />
     </group>
 </vector>
