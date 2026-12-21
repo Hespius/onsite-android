@@ -1,5 +1,6 @@
 package io.github.hespius.onsite.domain.port.input
 
+import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
@@ -87,4 +88,10 @@ interface CheckSchedule {
 /** Re-publishes progress, e.g. when a new period starts at midnight. */
 interface RefreshProgress {
     suspend fun refresh()
+}
+
+interface ManageAppearance {
+    fun observe(): Flow<Appearance>
+
+    suspend fun save(appearance: Appearance)
 }

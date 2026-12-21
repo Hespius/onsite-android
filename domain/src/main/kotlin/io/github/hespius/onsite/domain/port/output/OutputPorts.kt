@@ -1,5 +1,6 @@
 package io.github.hespius.onsite.domain.port.output
 
+import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
@@ -89,4 +90,15 @@ interface Notifier {
 /** Pushes the latest progress to glanceable surfaces such as the home-screen widget. */
 interface ProgressPublisher {
     suspend fun publish(snapshot: ProgressSnapshot)
+}
+
+interface AppearanceRepository {
+    /** Emits null until the user has saved an appearance. */
+    fun observe(): Flow<Appearance?>
+
+    suspend fun save(appearance: Appearance)
+}
+
+interface AppearancePublisher {
+    suspend fun publish(appearance: Appearance)
 }
