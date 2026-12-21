@@ -8,7 +8,6 @@
     <string name="health_notifications_hint">To tell you when a visit is registered.</string>
     <string name="health_battery">Unrestricted battery</string>
     <string name="health_battery_hint">Samsung phones may delay or drop detection otherwise.</string>
-    <string name="health_grant">Allow</string>
     <string name="health_not_paused">Not paused</string>
     <string name="health_not_paused_hint">Turn off ‘Pause app activity if unused’ so Android doesn\'t remove permissions.</string>
     <string name="detection_title">Detection</string>

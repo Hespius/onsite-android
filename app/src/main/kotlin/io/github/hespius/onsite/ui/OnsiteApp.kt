@@ -1,78 +1,75 @@
 package io.github.hespius.onsite.ui
 
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
-import io.github.hespius.onsite.R
-import io.github.hespius.onsite.ui.calendar.CalendarScreen
-import io.github.hespius.onsite.ui.goals.GoalsScreen
+import io.github.hespius.onsite.ui.calendar.CalendarRoute
+import io.github.hespius.onsite.ui.goals.GoalsRoute
 import io.github.hespius.onsite.ui.home.HomeScreen
-import io.github.hespius.onsite.ui.settings.SettingsScreen
+import io.github.hespius.onsite.ui.settings.SettingsRoute
+import io.github.hespius.onsite.ui.settings.appearance.AppearanceRoute
+import io.github.hespius.onsite.ui.settings.detection.DetectionRoute
+import io.github.hespius.onsite.ui.settings.notifications.NotificationsRoute
+import io.github.hespius.onsite.ui.settings.office.OfficeRoute
+import io.github.hespius.onsite.ui.settings.privacy.PrivacyScreen
+import io.github.hespius.onsite.ui.setup.SetupRoute
 
-private enum class Destination(
-    val route: String,
-    @param:StringRes val label: Int,
-    val icon: ImageVector,
-) {
-    HOME("home", R.string.nav_home, Icons.Filled.Home),
-    CALENDAR("calendar", R.string.nav_calendar, Icons.Filled.CalendarMonth),
-    GOALS("goals", R.string.nav_goals, Icons.Filled.Flag),
-    SETTINGS("settings", R.string.nav_settings, Icons.Filled.Settings),
-}
-
+/**
+ * The app shell: wires the real screens into [OnsiteNavHost]. [pendingLink] is a route from an `onsite://` link,
+ * opened over Settings once the graph exists and then reported through [onLinkConsumed].
+ */
 @Composable
-fun OnsiteApp() {
+fun OnsiteApp(
+    viewModel: ShellViewModel,
+    pendingLink: String?,
+    onLinkConsumed: () -> Unit,
+) {
     val navController = rememberNavController()
-    val backStack by navController.currentBackStackEntryAsState()
-    val current = backStack?.destination?.route
-
-    fun navigate(destination: Destination) =
-        navController.navigate(destination.route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+    val startWithSetup by viewModel.startWithSetup.collectAsStateWithLifecycle()
+    val health by viewModel.health.collectAsStateWithLifecycle()
+    val screens =
+        remember(viewModel) {
+            OnsiteScreens(
+                setup = { onFinish ->
+                    SetupRoute(
+                        onFinish = {
+                            viewModel.onSetupFinished()
+                            onFinish()
+                        },
+                    )
+                },
+                home = { onOpenGoals, _, onOpenDetection, onOpenOffice -> HomeScreen(onOpenGoals, onOpenDetection, onOpenOffice) },
+                calendar = { modifier -> CalendarRoute(modifier) },
+                settings = { office, goals, notifications, appearance, privacy, detection, modifier ->
+                    SettingsRoute(office, goals, notifications, appearance, privacy, detection, modifier)
+                },
+                goals = { onBack -> GoalsRoute(onBack) },
+                office = { onBack -> OfficeRoute(onBack) },
+                notifications = { onBack -> NotificationsRoute(onBack) },
+                privacy = { onBack -> PrivacyScreen(onBack) },
+                appearance = { onBack -> AppearanceRoute(onBack) },
+                detection = { onBack -> DetectionRoute(onBack) },
+            )
         }
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-                Destination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = current == destination.route,
-                        onClick = { navigate(destination) },
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(stringResource(destination.label)) },
-                    )
-                }
+    val showSetup = startWithSetup
+    if (showSetup == null) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+    } else {
+        OnsiteNavHost(navController, showSetup, detectionAtRisk(health), screens)
+        LaunchedEffect(pendingLink) {
+            pendingLink?.let {
+                navController.openDeepLink(it)
+                onLinkConsumed()
             }
-        },
-    ) { padding ->
-        NavHost(navController, startDestination = Destination.HOME.route, modifier = Modifier.padding(padding)) {
-            composable(Destination.HOME.route) {
-                HomeScreen(onOpenGoals = { navigate(Destination.GOALS) }, onOpenSettings = { navigate(Destination.SETTINGS) })
-            }
-            composable(Destination.CALENDAR.route) { CalendarScreen() }
-            composable(Destination.GOALS.route) { GoalsScreen() }
-            composable(Destination.SETTINGS.route) { SettingsScreen() }
         }
     }
 }

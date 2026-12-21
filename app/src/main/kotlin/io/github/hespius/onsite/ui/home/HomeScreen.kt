@@ -52,6 +52,7 @@ import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import io.github.hespius.onsite.ui.LocalNavPillClearance
 import io.github.hespius.onsite.ui.component.MetricTile
 import io.github.hespius.onsite.ui.component.OnResumeEffect
 import io.github.hespius.onsite.ui.component.OnsiteCard
@@ -72,9 +73,6 @@ import java.util.Formatter
 
 private val SymbolSize = 36.dp
 
-/** Room kept under the content for the floating bottom navigation pill. */
-private val FloatingNavClearance = 96.dp
-
 /** The hero count is already 96 sp: past this font scale it would push everything else off the screen. */
 private const val MAX_HERO_FONT_SCALE = 1.3f
 
@@ -91,9 +89,8 @@ data class HomeCallbacks(
 @Composable
 fun HomeScreen(
     onOpenGoals: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenDetection: () -> Unit = onOpenSettings,
-    onOpenOffice: () -> Unit = onOpenSettings,
+    onOpenDetection: () -> Unit,
+    onOpenOffice: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -112,7 +109,7 @@ fun HomeContent(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = OnsiteSpacing.screen, end = OnsiteSpacing.screen, top = OnsiteSpacing.screen, bottom = FloatingNavClearance),
+                .padding(start = OnsiteSpacing.screen, end = OnsiteSpacing.screen, top = OnsiteSpacing.screen, bottom = LocalNavPillClearance.current),
         verticalArrangement = Arrangement.spacedBy(OnsiteSpacing.lg),
     ) {
         val target = snapshot?.current?.target

@@ -8,7 +8,6 @@
     <string name="health_notifications_hint">Para avisar quando uma ida for registrada.</string>
     <string name="health_battery">Bateria sem restrições</string>
     <string name="health_battery_hint">Em celulares Samsung a detecção pode atrasar ou falhar sem isso.</string>
-    <string name="health_grant">Permitir</string>
     <string name="health_not_paused">Não pausado</string>
     <string name="health_not_paused_hint">Desative ‘Pausar atividade no app se não usado’ para o Android não remover permissões.</string>
     <string name="detection_title">Detecção</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_privacy">Sua localização nunca sai deste celular: o Onsite não tem acesso à internet nem backup.</string>
     <string name="privacy_title">Privacidade</string>
     <string name="privacy_fact_fence">Só existe uma cerca virtual ao redor do escritório. O Onsite não acompanha seu trajeto.</string>
     <string name="privacy_fact_internet">Sua localização nunca sai deste celular. O app não tem acesso à internet.</string>

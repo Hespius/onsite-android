@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_health">Saúde da detecção</string>
-    <string name="settings_health_ok">Tudo certo para a detecção automática.</string>
     <string name="settings_row_office">Escritório</string>
     <string name="settings_row_goals">Metas</string>
     <string name="settings_row_notifications">Notificações</string>

@@ -56,7 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.domain.model.DayMark
@@ -113,10 +113,6 @@ fun CalendarRoute(
         )
     CalendarScreen(state, callbacks, modifier)
 }
-
-/** Kept so the current navigation host compiles until the shell task switches it to [CalendarRoute]. */
-@Composable
-fun CalendarScreen() = CalendarRoute()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
