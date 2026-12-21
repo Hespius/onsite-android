@@ -5,6 +5,13 @@
     <string name="channel_schedule">Goal at risk</string>
     <string name="channel_schedule_description">When the goal of the period needs attention</string>
 
+    <string name="channel_detection">Detection alerts</string>
+    <string name="channel_detection_description">When visits can no longer be detected</string>
+    <string name="detection_title">Visit detection stopped</string>
+    <string name="detection_text_location">Location access is off, so visits are not being counted.</string>
+    <string name="detection_text_background">Background location is off, so visits are not being counted.</string>
+    <string name="detection_text_both">Location and background location are off, so visits are not being counted.</string>
+
     <string name="presence_title">Visit registered today</string>
     <string name="presence_text_goal">%1$d of %2$d in this period</string>
     <string name="presence_text_goal_met">%1$d of %2$d: goal met ✓</string>

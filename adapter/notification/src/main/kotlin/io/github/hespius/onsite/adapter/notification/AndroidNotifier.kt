@@ -3,10 +3,15 @@ package io.github.hespius.onsite.adapter.notification
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import io.github.hespius.onsite.domain.model.DetectionHealth
+import io.github.hespius.onsite.domain.model.DetectionItem
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
+import io.github.hespius.onsite.domain.port.output.DetectionAlerter
 import io.github.hespius.onsite.domain.port.output.Notifier
 import java.time.LocalDate
 import javax.inject.Inject
@@ -16,7 +21,8 @@ class AndroidNotifier
     @Inject
     constructor(
         private val context: Context,
-    ) : Notifier {
+    ) : Notifier,
+        DetectionAlerter {
         private val manager = NotificationManagerCompat.from(context)
 
         override suspend fun presenceRegistered(
@@ -43,12 +49,28 @@ class AndroidNotifier
             notify(CHANNEL_SCHEDULE, ID_SCHEDULE, context.getString(R.string.behind_title), text)
         }
 
+        override suspend fun detectionStopped(health: DetectionHealth) {
+            val location = DetectionItem.LOCATION in health.failing
+            val background = DetectionItem.BACKGROUND_LOCATION in health.failing
+            val text =
+                when {
+                    location && background -> R.string.detection_text_both
+                    location -> R.string.detection_text_location
+                    else -> R.string.detection_text_background
+                }
+            val link =
+                Intent(Intent.ACTION_VIEW, Uri.parse(DETECTION_LINK)).setPackage(context.packageName)
+            val tap = PendingIntent.getActivity(context, 1, link, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            notify(CHANNEL_DETECTION, ID_DETECTION, context.getString(R.string.detection_title), context.getString(text), tap)
+        }
+
         @SuppressLint("MissingPermission") // checked through areNotificationsEnabled()
         private fun notify(
             channel: String,
             id: Int,
             title: String,
             text: String,
+            tap: PendingIntent? = openApp(),
         ) {
             if (!manager.areNotificationsEnabled()) return
             ensureChannels()
@@ -59,7 +81,7 @@ class AndroidNotifier
                     .setContentTitle(title)
                     .setContentText(text)
                     .setAutoCancel(true)
-                    .setContentIntent(openApp())
+                    .setContentIntent(tap)
                     .build()
             manager.notify(id, notification)
         }
@@ -77,6 +99,11 @@ class AndroidNotifier
                         .setName(context.getString(R.string.channel_schedule))
                         .setDescription(context.getString(R.string.channel_schedule_description))
                         .build(),
+                    NotificationChannelCompat
+                        .Builder(CHANNEL_DETECTION, NotificationManagerCompat.IMPORTANCE_HIGH)
+                        .setName(context.getString(R.string.channel_detection))
+                        .setDescription(context.getString(R.string.channel_detection_description))
+                        .build(),
                 ),
             )
         }
@@ -89,6 +116,9 @@ class AndroidNotifier
         private companion object {
             const val CHANNEL_PRESENCE = "presence"
             const val CHANNEL_SCHEDULE = "schedule"
+            const val CHANNEL_DETECTION = "detection"
+            const val DETECTION_LINK = "onsite://settings/detection"
+            const val ID_DETECTION = 3
             const val ID_PRESENCE = 1
             const val ID_SCHEDULE = 2
         }
