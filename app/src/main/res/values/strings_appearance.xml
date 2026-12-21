@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="appearance_mode_dark">Dark</string>
+    <string name="appearance_mode_light">Light</string>
+    <string name="appearance_mode_system">System</string>
+    <string name="appearance_color">Color</string>
+    <string name="appearance_wallpaper">Wallpaper colors</string>
+    <string name="appearance_wallpaper_hint">Uses the colors of your Android wallpaper.</string>
+    <string name="appearance_presets">Preset color</string>
+    <string name="appearance_preset_description">Preset color %1$s</string>
+    <string name="appearance_company">Company color</string>
+    <string name="appearance_hex_label">Hex color</string>
+    <string name="appearance_hex_error">Use six hex digits, like #E30613.</string>
+    <string name="appearance_preview_title">How it looks</string>
+    <string name="appearance_preview_own">Your color</string>
+    <string name="appearance_preview_accent">Accent</string>
+    <string name="appearance_preview_background">Background</string>
+    <string name="appearance_preview_text">Aa Text</string>
+    <string name="appearance_preview_note">The hue is kept and the lightness is adjusted, so text stays readable in the dark and light themes.</string>
+    <string name="appearance_save">Save</string>
+    <string name="appearance_save_blocked">Fix the color above to save.</string>
+    <string name="appearance_save_failed">Could not save. Try again.</string>
+</resources>

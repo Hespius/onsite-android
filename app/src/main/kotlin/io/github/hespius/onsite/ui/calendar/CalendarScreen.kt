@@ -80,7 +80,6 @@ private val DaysInWeek = DayOfWeek.entries.size
 private val DayTouchHeight = 54.dp
 private val TodayRing = 2.dp
 private val TodayInset = 4.dp
-private val OnVacation = Color.Black
 
 /** Everything the calendar can ask its host to do. Every member defaults to a no-op. */
 data class CalendarCallbacks(
@@ -258,7 +257,7 @@ private fun dayLook(
     return when {
         mark == DayMark.ATTENDED_AUTOMATIC -> DayLook(scheme.primary, scheme.onPrimary, bold = true)
         mark == DayMark.ATTENDED_MANUAL -> DayLook(Color.Transparent, scheme.onSurface, outline = scheme.primary, bold = true)
-        mark == DayMark.VACATION -> DayLook(MarkColors.vacation, OnVacation, bold = true)
+        mark == DayMark.VACATION -> DayLook(MarkColors.vacation(scheme), MarkColors.onVacation(scheme), bold = true)
         mark == DayMark.ABSENCE -> DayLook(scheme.surfaceVariant, scheme.onSurfaceVariant, struck = true)
         isWeekend -> DayLook(Color.Transparent, scheme.onSurfaceVariant)
         else -> DayLook(scheme.surfaceContainerLow, scheme.onSurface)
@@ -361,7 +360,7 @@ private fun MarkRow(
             MarkSwatch.Detected -> Modifier.background(scheme.primary, shape)
             MarkSwatch.Manual -> Modifier.border(2.dp, scheme.primary, shape)
             MarkSwatch.DayOff -> Modifier.background(scheme.surfaceVariant, shape).border(1.dp, scheme.outline, shape)
-            MarkSwatch.Vacation -> Modifier.background(MarkColors.vacation, shape)
+            MarkSwatch.Vacation -> Modifier.background(MarkColors.vacation(scheme), shape)
         }
     Row(
         Modifier.fillMaxWidth().heightIn(min = OnsiteSizes.touchTarget).semantics(mergeDescendants = true) {},

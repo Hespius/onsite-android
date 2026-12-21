@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Aparência</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="appearance_mode_dark">Escuro</string>
+    <string name="appearance_mode_light">Claro</string>
+    <string name="appearance_mode_system">Sistema</string>
+    <string name="appearance_color">Cor</string>
+    <string name="appearance_wallpaper">Cores do papel de parede</string>
+    <string name="appearance_wallpaper_hint">Usa as cores do papel de parede do Android.</string>
+    <string name="appearance_presets">Cor pronta</string>
+    <string name="appearance_preset_description">Cor pronta %1$s</string>
+    <string name="appearance_company">Cor da empresa</string>
+    <string name="appearance_hex_label">Cor em hexadecimal</string>
+    <string name="appearance_hex_error">Use seis dígitos hexadecimais, como #E30613.</string>
+    <string name="appearance_preview_title">Como fica</string>
+    <string name="appearance_preview_own">Sua cor</string>
+    <string name="appearance_preview_accent">Destaque</string>
+    <string name="appearance_preview_background">Fundo</string>
+    <string name="appearance_preview_text">Aa Texto</string>
+    <string name="appearance_preview_note">O tom é mantido e a luminosidade é ajustada, para o texto continuar legível nos temas escuro e claro.</string>
+    <string name="appearance_save">Salvar</string>
+    <string name="appearance_save_blocked">Corrija a cor acima para salvar.</string>
+    <string name="appearance_save_failed">Não foi possível salvar. Tente de novo.</string>
+</resources>
