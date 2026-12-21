@@ -7,21 +7,30 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.hespius.onsite.adapter.location.AndroidDetectionProbe
 import io.github.hespius.onsite.adapter.location.PlayServicesGeofenceRegistrar
 import io.github.hespius.onsite.adapter.notification.AndroidNotifier
 import io.github.hespius.onsite.adapter.persistence.PersistenceAdapter
 import io.github.hespius.onsite.adapter.widget.GlanceProgressPublisher
 import io.github.hespius.onsite.domain.policy.DailyPresencePolicy
+import io.github.hespius.onsite.domain.port.input.CheckDetection
 import io.github.hespius.onsite.domain.port.input.CheckSchedule
 import io.github.hespius.onsite.domain.port.input.ConfigureOffice
 import io.github.hespius.onsite.domain.port.input.EditDay
+import io.github.hespius.onsite.domain.port.input.ManageAppearance
 import io.github.hespius.onsite.domain.port.input.ManageGoalRules
 import io.github.hespius.onsite.domain.port.input.ManagePreferences
 import io.github.hespius.onsite.domain.port.input.ObserveDays
 import io.github.hespius.onsite.domain.port.input.ObserveProgress
 import io.github.hespius.onsite.domain.port.input.RecordOfficeTransition
 import io.github.hespius.onsite.domain.port.input.RefreshProgress
+import io.github.hespius.onsite.domain.port.output.AppearancePublisher
+import io.github.hespius.onsite.domain.port.output.AppearanceRepository
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
+import io.github.hespius.onsite.domain.port.output.DetectionAlerter
+import io.github.hespius.onsite.domain.port.output.DetectionProbe
+import io.github.hespius.onsite.domain.port.output.DetectionPublisher
+import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
@@ -30,9 +39,11 @@ import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
 import io.github.hespius.onsite.domain.port.output.ProgressPublisher
 import io.github.hespius.onsite.domain.service.ProgressService
+import io.github.hespius.onsite.domain.usecase.CheckDetectionService
 import io.github.hespius.onsite.domain.usecase.CheckScheduleService
 import io.github.hespius.onsite.domain.usecase.ConfigureOfficeService
 import io.github.hespius.onsite.domain.usecase.EditDayService
+import io.github.hespius.onsite.domain.usecase.ManageAppearanceService
 import io.github.hespius.onsite.domain.usecase.ManageGoalRulesService
 import io.github.hespius.onsite.domain.usecase.ManagePreferencesService
 import io.github.hespius.onsite.domain.usecase.ObserveDaysService
@@ -70,6 +81,12 @@ object InfrastructureModule {
     @Provides fun office(p: PersistenceAdapter): OfficeRepository = p.office
 
     @Provides fun preferences(p: PersistenceAdapter): PreferencesRepository = p.preferences
+
+    @Provides fun appearance(p: PersistenceAdapter): AppearanceRepository = p.appearance
+
+    @Provides fun detectionState(p: PersistenceAdapter): DetectionStateRepository = p.detection
+
+    @Provides fun detectionProbe(context: Context): DetectionProbe = AndroidDetectionProbe(context)
 }
 
 @Module
@@ -79,7 +96,13 @@ interface OutputPortModule {
 
     @Binds fun notifier(impl: AndroidNotifier): Notifier
 
+    @Binds fun detectionAlerter(impl: AndroidNotifier): DetectionAlerter
+
     @Binds fun publisher(impl: GlanceProgressPublisher): ProgressPublisher
+
+    @Binds fun appearancePublisher(impl: GlanceProgressPublisher): AppearancePublisher
+
+    @Binds fun detectionPublisher(impl: GlanceProgressPublisher): DetectionPublisher
 }
 
 @Module
@@ -139,4 +162,26 @@ object InputPortModule {
         progress: ProgressService,
         clock: Clock,
     ): CheckSchedule = CheckScheduleService(days, preferences, notifier, progress, clock)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DetectionAndAppearanceModule {
+    @Provides
+    fun manageAppearance(
+        repository: AppearanceRepository,
+        publisher: AppearancePublisher,
+    ): ManageAppearance = ManageAppearanceService(repository, publisher)
+
+    // Singleton: its replayed observe() flow and its Mutex must be shared by every caller.
+    @Provides
+    @Singleton
+    fun checkDetection(
+        probe: DetectionProbe,
+        state: DetectionStateRepository,
+        publisher: DetectionPublisher,
+        alerter: DetectionAlerter,
+        office: OfficeRepository,
+        geofence: GeofenceRegistrar,
+    ): CheckDetection = CheckDetectionService(probe, state, publisher, alerter, office, geofence)
 }
