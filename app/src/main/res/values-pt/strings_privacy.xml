@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_privacy">Sua localização nunca sai deste celular: o Onsite não tem acesso à internet nem backup.</string>
+    <string name="privacy_title">Privacidade</string>
+    <string name="privacy_fact_fence">Só existe uma cerca virtual ao redor do escritório. O Onsite não acompanha seu trajeto.</string>
+    <string name="privacy_fact_internet">Sua localização nunca sai deste celular. O app não tem acesso à internet.</string>
+    <string name="privacy_fact_backup">Não há backup: se você desinstalar o app ou trocar de celular, suas idas ficam para trás.</string>
+    <string name="privacy_fact_events">Para contar a ida, o app só precisa saber quando você entra e sai do escritório.</string>
 </resources>

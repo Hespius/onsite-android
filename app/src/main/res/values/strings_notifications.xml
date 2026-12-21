@@ -4,4 +4,5 @@
     <string name="settings_notify_presence">When a visit is registered</string>
     <string name="settings_notify_behind">When the goal is at risk</string>
     <string name="settings_behind_time">Check every workday at %1$s</string>
+    <string name="notifications_time_dialog_title">Check time</string>
 </resources>
