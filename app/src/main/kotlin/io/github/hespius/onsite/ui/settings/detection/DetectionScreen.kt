@@ -118,7 +118,7 @@ fun DetectionScreen(
 }
 
 @Composable
-private fun ItemRow(
+internal fun ItemRow(
     item: DetectionItem,
     ok: Boolean,
     onFix: () -> Unit,
