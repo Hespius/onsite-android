@@ -2,6 +2,7 @@ package io.github.hespius.onsite.domain.fake
 
 import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
@@ -10,6 +11,10 @@ import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.port.output.AppearancePublisher
 import io.github.hespius.onsite.domain.port.output.AppearanceRepository
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
+import io.github.hespius.onsite.domain.port.output.DetectionAlerter
+import io.github.hespius.onsite.domain.port.output.DetectionProbe
+import io.github.hespius.onsite.domain.port.output.DetectionPublisher
+import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
@@ -175,8 +180,10 @@ class RecordingProgressPublisher : ProgressPublisher {
 class RecordingGeofenceRegistrar : GeofenceRegistrar {
     var registered: OfficeLocation? = null
     var registrations = 0
+    var failWith: Throwable? = null
 
     override suspend fun register(location: OfficeLocation) {
+        failWith?.let { throw it }
         registered = location
         registrations++
     }
@@ -204,5 +211,51 @@ class RecordingAppearancePublisher : AppearancePublisher {
 
     override suspend fun publish(appearance: Appearance) {
         published += appearance
+    }
+}
+
+/** Reports whatever health the test sets, like the device would. */
+class FakeDetectionProbe(
+    var health: DetectionHealth = ALL_OK,
+) : DetectionProbe {
+    override suspend fun read(): DetectionHealth = health
+
+    companion object {
+        val ALL_OK = DetectionHealth(true, true, true, true, true)
+    }
+}
+
+/** Starts as "never worked", like a fresh install before any permission is granted. */
+class InMemoryDetectionStateRepository(
+    initial: Boolean = false,
+) : DetectionStateRepository {
+    private var detecting = initial
+    var saves = 0
+
+    override suspend fun wasDetecting(): Boolean = detecting
+
+    override suspend fun save(canDetect: Boolean) {
+        detecting = canDetect
+        saves++
+    }
+}
+
+class RecordingDetectionPublisher : DetectionPublisher {
+    val published = mutableListOf<DetectionHealth>()
+    var failWith: Throwable? = null
+
+    override suspend fun publish(health: DetectionHealth) {
+        failWith?.let { throw it }
+        published += health
+    }
+}
+
+class RecordingDetectionAlerter : DetectionAlerter {
+    val alerts = mutableListOf<DetectionHealth>()
+    var failWith: Throwable? = null
+
+    override suspend fun detectionStopped(health: DetectionHealth) {
+        failWith?.let { throw it }
+        alerts += health
     }
 }
