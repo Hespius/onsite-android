@@ -19,6 +19,7 @@ import java.time.LocalDate
 /**
  * Where the plan comes from. Emits at once from a local value and never waits for the network;
  * any refresh from the store happens in the background and shows up as a later emission.
+ * The flow never fails or completes because of a store or network error; it falls back to the last known plan.
  */
 interface PlanSource {
     fun observe(): Flow<Plan>
