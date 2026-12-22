@@ -6,8 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.ColorSource
+import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.DetectionHealth
+import io.github.hespius.onsite.domain.model.MonthDay
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
@@ -201,5 +203,176 @@ class WidgetStateTest {
         store.saveDetection(healthy().copy(location = false))
 
         (store.load() == before) shouldBe false
+    }
+
+    private fun december(overrides: Map<Int, Pair<DayMark?, Boolean>> = emptyMap()) =
+        (1..31).map { day ->
+            val (mark, holiday) = overrides[day] ?: (null to false)
+            MonthDay(LocalDate.of(2026, 12, day), mark, holiday)
+        }
+
+    private val markedDecember =
+        december(
+            mapOf(
+                2 to (DayMark.ATTENDED_AUTOMATIC to false),
+                3 to (DayMark.ATTENDED_MANUAL to false),
+                7 to (DayMark.VACATION to false),
+                9 to (DayMark.ABSENCE to false),
+                10 to (DayMark.NOT_ATTENDED_MANUAL to false),
+                25 to (null to true),
+            ),
+        )
+
+    private fun snapshotWithMonth(month: List<MonthDay>) = richSnapshot.copy(month = month)
+
+    private fun prefs() = context.getSharedPreferences("onsite_widget", Context.MODE_PRIVATE)
+
+    private fun rawMonth(vararg items: String) = items.joinToString(";")
+
+    private fun storedWithRawMonth(raw: String): WidgetState {
+        val store = WidgetStateStore(context)
+        store.save(WidgetState.from(richSnapshot))
+        prefs().edit(commit = true) { putString("month", raw) }
+        return store.load()!!
+    }
+
+    @Test
+    fun fromCopiesTodayAndTheDaysOfTheMonth() {
+        val state = WidgetState.from(snapshotWithMonth(markedDecember))
+
+        state.today shouldBe LocalDate.of(2026, 12, 16)
+        state.month shouldBe markedDecember
+    }
+
+    @Test
+    fun theStoreRoundTripsTheMonthWithEveryKindOfMarkAndTheChristmasFlag() {
+        val store = WidgetStateStore(context)
+        val saved = WidgetState.from(snapshotWithMonth(markedDecember))
+
+        store.save(saved)
+
+        store.load() shouldBe saved
+        store.load()!!.month shouldBe markedDecember
+        store.load()!!.today shouldBe LocalDate.of(2026, 12, 16)
+    }
+
+    @Test
+    fun aStateSavedByThePreviousVersionLoadsWithoutTodayAndMonth() {
+        prefs().edit(commit = true) {
+            clear()
+            putString("period_start", "2026-12-14")
+            putString("cadence", "WEEKLY")
+            putInt("attended", 2)
+            putInt("target", 3)
+            putInt("attended_this_month", 6)
+            putString("last_visit", "2026-12-15")
+            putInt("remaining_workdays", 4)
+            putString("last_week", "2026-12-14|1;2026-12-15|0")
+        }
+
+        val state = WidgetStateStore(context).load()!!
+
+        state.today shouldBe null
+        state.month shouldBe emptyList()
+        state.cadence shouldBe Cadence.WEEKLY
+        state.attended shouldBe 2
+        state.target shouldBe 3
+        state.attendedThisMonth shouldBe 6
+        state.lastVisit shouldBe LocalDate.of(2026, 12, 15)
+        state.remainingWorkdays shouldBe 4
+        state.lastWeek.map { it.visited } shouldBe listOf(true, false)
+    }
+
+    @Test
+    fun aBrokenDateInTheMonthGivesAnEmptyMonthAndKeepsTheRestOfTheState() {
+        val good = december().map { "${it.date}||0" }.toMutableList()
+        good[4] = "2026-12-xx||0"
+
+        val state = storedWithRawMonth(rawMonth(*good.toTypedArray()))
+
+        state.month shouldBe emptyList()
+        state shouldBe WidgetState.from(richSnapshot)
+    }
+
+    @Test
+    fun anUnknownMarkInTheMonthGivesAnEmptyMonthAndKeepsTheRestOfTheState() {
+        val items = december().map { "${it.date}||0" }.toMutableList()
+        items[4] = "2026-12-05|SICK_LEAVE|0"
+
+        val state = storedWithRawMonth(rawMonth(*items.toTypedArray()))
+
+        state.month shouldBe emptyList()
+        state shouldBe WidgetState.from(richSnapshot)
+    }
+
+    @Test
+    fun anItemMissingAFieldGivesAnEmptyMonthAndKeepsTheRestOfTheState() {
+        val items = december().map { "${it.date}||0" }.toMutableList()
+        items[4] = "2026-12-05|"
+
+        val state = storedWithRawMonth(rawMonth(*items.toTypedArray()))
+
+        state.month shouldBe emptyList()
+        state shouldBe WidgetState.from(richSnapshot)
+    }
+
+    @Test
+    fun aMissingDayInTheMiddleOfTheMonthGivesAnEmptyMonth() {
+        val items = december().filter { it.date.dayOfMonth != 12 }.map { "${it.date}||0" }
+
+        val state = storedWithRawMonth(rawMonth(*items.toTypedArray()))
+
+        state.month shouldBe emptyList()
+        state shouldBe WidgetState.from(richSnapshot)
+    }
+
+    @Test
+    fun aMonthThatStopsBeforeTheLastDayGivesAnEmptyMonth() {
+        val items = december().take(30).map { "${it.date}||0" }
+
+        storedWithRawMonth(rawMonth(*items.toTypedArray())).month shouldBe emptyList()
+    }
+
+    @Test
+    fun aMonthThatDoesNotStartOnTheFirstDayGivesAnEmptyMonth() {
+        val items = december().drop(1).map { "${it.date}||0" }
+
+        storedWithRawMonth(rawMonth(*items.toTypedArray())).month shouldBe emptyList()
+    }
+
+    @Test
+    fun aWellFormedRawMonthIsReadBackDayByDay() {
+        val items =
+            december().map { day ->
+                when (day.date.dayOfMonth) {
+                    2 -> "${day.date}|ATTENDED_AUTOMATIC|0"
+                    25 -> "${day.date}||1"
+                    else -> "${day.date}||0"
+                }
+            }
+
+        val month = storedWithRawMonth(rawMonth(*items.toTypedArray())).month
+
+        month shouldBe december(mapOf(2 to (DayMark.ATTENDED_AUTOMATIC to false), 25 to (null to true)))
+    }
+
+    @Test
+    fun anUnreadableTodayGivesNullAndKeepsTheRestOfTheState() {
+        val store = WidgetStateStore(context)
+        val saved = WidgetState.from(snapshotWithMonth(markedDecember))
+        store.save(saved)
+        prefs().edit(commit = true) { putString("today", "not-a-date") }
+
+        store.load() shouldBe saved.copy(today = null)
+    }
+
+    @Test
+    fun savingALaterStateWithAnEmptyMonthOverwritesTheStoredMonth() {
+        val store = WidgetStateStore(context)
+        store.save(WidgetState.from(snapshotWithMonth(markedDecember)))
+
+        store.save(WidgetState.from(richSnapshot))
+
+        store.load()!!.month shouldBe emptyList()
     }
 }
