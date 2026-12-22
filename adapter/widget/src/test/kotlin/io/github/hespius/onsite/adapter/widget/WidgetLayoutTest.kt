@@ -104,8 +104,8 @@ class WidgetLayoutTest {
     @Test
     fun theTwoByTwoWidgetShowsMonthBigCountRemainingAndLastVisit() =
         render(month, WidgetSizes.Square) {
-            shows("December", "5", "of 8", "3 to go", "Last visit: Wed, Dec 16")
-            hidden("Last week")
+            shows("December", "5", "of 8", "3 to go", "Last: Dec 16")
+            hidden("Last week", "Last visit: Wed, Dec 16")
         }
 
     @Test
@@ -113,7 +113,7 @@ class WidgetLayoutTest {
         render(month, WidgetSizes.Large) {
             shows("December", "5", "of 8", "3 to go · 8 workdays")
             shows("Last week", "Mon", "Tue", "Wed", "Thu", "Fri", "14", "15", "16", "17", "18")
-            shows("November 9/8 ✓ · October 7/8")
+            shows("November 9/8 ✓", "October 7/8")
         }
 
     @Test
@@ -206,6 +206,36 @@ class WidgetLayoutTest {
         ) { shows("Esta semana", "falta 1") }
     }
 
+    // --- previous periods and the short last visit ---
+
+    @Test
+    fun eachPreviousPeriodIsItsOwnTextWithoutASeparator() {
+        val texts = WidgetTexts(context, month)
+
+        texts.previousPeriods shouldBe listOf("November 9/8 ✓", "October 7/8")
+        texts.previousPeriods.none { it.contains("·") } shouldBe true
+        WidgetTexts(context, month.copy(previousPeriods = emptyList())).previousPeriods shouldBe emptyList()
+    }
+
+    @Test
+    fun theLastVisitHasALongFormForTheStripAndTheDescriptionAndAShortOneForTheTwoByTwo() {
+        val texts = WidgetTexts(context, month)
+
+        texts.lastVisit shouldBe "Last visit: Wed, Dec 16"
+        texts.lastVisitShort shouldBe "Last: Dec 16"
+        WidgetTexts(context, month.copy(lastVisit = null)).lastVisitShort shouldBe null
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun theTwoByTwoShowsTheShortLastVisitInPortuguese() {
+        WidgetTexts(context, month).lastVisitShort shouldBe "Última: 16 de dez."
+        render(month, DpSize(155.dp, 173.dp)) {
+            shows("Última: 16 de dez.")
+            hidden("Última ida")
+        }
+    }
+
     // --- theme ---
 
     @Test
@@ -291,8 +321,8 @@ class WidgetLayoutTest {
     @Test
     fun theDefaultTwoByTwoInPortraitShowsTheSquareLayoutNotTheRing() =
         render(month, DpSize(130.dp, 220.dp)) {
-            shows("Last visit: Wed, Dec 16", "of 8")
-            hidden("Last week", "5/8")
+            shows("Last: Dec 16", "of 8")
+            hidden("Last week", "5/8", "Last visit: Wed, Dec 16")
         }
 
     @Test
@@ -308,7 +338,7 @@ class WidgetLayoutTest {
 
     @Test
     fun portraitFourByTwoShowsLastWeek() =
-        render(month, DpSize(276.dp, 220.dp)) { shows("Last week", "November 9/8 ✓ · October 7/8") }
+        render(month, DpSize(276.dp, 220.dp)) { shows("Last week", "November 9/8 ✓", "October 7/8") }
 
     @Test
     fun landscapeTwoByOneShowsTheWideLayout() =
@@ -316,7 +346,10 @@ class WidgetLayoutTest {
 
     @Test
     fun landscapeTwoByTwoShowsTheSquareLayout() =
-        render(month, DpSize(269.dp, 117.dp)) { shows("Last visit: Wed, Dec 16", "of 8") }
+        render(month, DpSize(269.dp, 117.dp)) {
+            shows("Last: Dec 16", "of 8")
+            hidden("Last visit: Wed, Dec 16")
+        }
 
     @Test
     fun landscapeFourByTwoShowsLastWeek() =

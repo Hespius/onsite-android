@@ -65,6 +65,10 @@ internal class WidgetTexts(
     val lastVisit: String? =
         state.lastVisit?.let { context.getString(R.string.widget_last_visit, format(it, "EEEMMMd")) }
 
+    /** "Last: Dec 16", for the 2x2 where the long form does not fit. */
+    val lastVisitShort: String? =
+        state.lastVisit?.let { context.getString(R.string.widget_last_visit_short, format(it, "MMMd")) }
+
     val weekDays: List<WeekDay> =
         state.lastWeek.map {
             WeekDay(
@@ -74,16 +78,16 @@ internal class WidgetTexts(
             )
         }
 
-    val previous: String? =
-        state.previousPeriods
-            .joinToString(SEPARATOR) { result ->
-                val label = if (result.cadence == Cadence.MONTHLY) monthName(result.periodStart) else format(result.periodStart, "MMMd")
-                when {
-                    result.target == null -> "$label ${result.attended}"
-                    result.isGoalMet -> "$label ${result.attended}/${result.target} ✓"
-                    else -> "$label ${result.attended}/${result.target}"
-                }
-            }.ifEmpty { null }
+    /** One text per finished period, newest first: "November 9/8 ✓". */
+    val previousPeriods: List<String> =
+        state.previousPeriods.map { result ->
+            val label = if (result.cadence == Cadence.MONTHLY) monthName(result.periodStart) else format(result.periodStart, "MMMd")
+            when {
+                result.target == null -> "$label ${result.attended}"
+                result.isGoalMet -> "$label ${result.attended}/${result.target} ✓"
+                else -> "$label ${result.attended}/${result.target}"
+            }
+        }
 
     /** One sentence for screen readers, whatever the size: it stands in for the visual layout. */
     val description: String =

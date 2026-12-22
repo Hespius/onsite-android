@@ -9,6 +9,7 @@
     <string name="widget_of_target">de %1$d</string>
     <string name="widget_set_goal">Definir meta →</string>
     <string name="widget_last_visit">Última ida: %1$s</string>
+    <string name="widget_last_visit_short">Última: %1$s</string>
     <string name="widget_last_week">Semana passada</string>
     <string name="widget_detection_stopped">Detecção parada</string>
     <string name="widget_detection_hint">As idas não estão sendo contadas. Toque para corrigir.</string>
