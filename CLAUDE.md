@@ -40,7 +40,7 @@ The app uses a hexagonal (ports and adapters) architecture. Gradle modules separ
 
 - `:domain` is pure Kotlin. It can use only the stdlib, coroutines and `java.time`: no `android.*`, `androidx.*`, `dagger.*`, `javax.inject` or `com.google.*`, and **no DI annotations** (ADR 0006).
   - `model/` holds the models.
-  - `policy/` holds pure rules: `DailyPresencePolicy`, `GoalSchedule`, `VacationAdjustment`, `BehindSchedulePolicy`, `ProgressCalculator`.
+  - `policy/` holds pure rules: `DailyPresencePolicy`, `GoalSchedule`, `VacationAdjustment`, `BehindSchedulePolicy`, `BrazilianHolidays`, `ProgressCalculator`.
   - `port/input/` holds the use case interfaces, and `usecase/` their `*Service` implementations.
   - `port/output/` holds the interfaces that adapters implement.
   - `service/ProgressService` recalculates progress and publishes it. Use cases that change data call it.
@@ -60,7 +60,7 @@ Main flows:
 - `docs/adr/` records the decisions behind the non-obvious rules:
   - sessions are summed per day, not counted from a single dwell event;
   - goal rules are dated and never edited in place;
-  - only vacation lowers a target, while holidays and days off do not;
+  - only vacation lowers a target; holidays and days off only leave the remaining workdays;
   - manual day marks always win over detection.
 
   Add a new ADR when a decision of that size changes.
