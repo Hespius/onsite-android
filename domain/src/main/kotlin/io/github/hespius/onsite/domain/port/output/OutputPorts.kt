@@ -6,6 +6,7 @@ import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.model.PresenceSession
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,14 @@ import java.time.LocalDate
 
 // Driven (secondary) ports: what the domain needs from the outside world.
 // Implemented by the adapters; the domain only ever sees these interfaces.
+
+/**
+ * Where the plan comes from. Emits at once from a local value and never waits for the network;
+ * any refresh from the store happens in the background and shows up as a later emission.
+ */
+interface PlanSource {
+    fun observe(): Flow<Plan>
+}
 
 interface DayRecordRepository {
     fun observeAll(): Flow<List<DayRecord>>

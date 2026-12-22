@@ -6,6 +6,7 @@ import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.model.PresenceSession
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.port.output.AppearancePublisher
@@ -20,11 +21,14 @@ import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
+import io.github.hespius.onsite.domain.port.output.PlanSource
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
 import io.github.hespius.onsite.domain.port.output.ProgressPublisher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
@@ -278,4 +282,27 @@ class InMemoryHolidaySettingsRepository(
         this.enabled.value = enabled
         saves++
     }
+}
+
+/**
+ * Holds a local plan that is there from the first collection, like the real source: it never waits for the network.
+ * PRO by default, so tests written before plans existed keep their meaning. [failWith] makes [observe] throw when collected.
+ */
+class InMemoryPlanSource(
+    initial: Plan = Plan.PRO,
+) : PlanSource {
+    private val state = MutableStateFlow(initial)
+    var failWith: Throwable? = null
+
+    var plan: Plan
+        get() = state.value
+        set(value) {
+            state.value = value
+        }
+
+    override fun observe(): Flow<Plan> =
+        flow {
+            failWith?.let { throw it }
+            emitAll(state)
+        }
 }
