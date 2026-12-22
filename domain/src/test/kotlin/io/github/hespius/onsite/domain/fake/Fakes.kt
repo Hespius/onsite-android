@@ -17,6 +17,7 @@ import io.github.hespius.onsite.domain.port.output.DetectionPublisher
 import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
@@ -257,5 +258,24 @@ class RecordingDetectionAlerter : DetectionAlerter {
     override suspend fun detectionStopped(health: DetectionHealth) {
         failWith?.let { throw it }
         alerts += health
+    }
+}
+
+/** On by default, like a fresh install. [failWith] makes [save] throw. */
+class InMemoryHolidaySettingsRepository(
+    initial: Boolean = true,
+) : HolidaySettingsRepository {
+    private val enabled = MutableStateFlow(initial)
+    var failWith: Throwable? = null
+    var saves = 0
+
+    override fun observe(): Flow<Boolean> = enabled
+
+    override suspend fun isEnabled(): Boolean = enabled.value
+
+    override suspend fun save(enabled: Boolean) {
+        failWith?.let { throw it }
+        this.enabled.value = enabled
+        saves++
     }
 }

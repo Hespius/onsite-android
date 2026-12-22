@@ -5,6 +5,7 @@ import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PeriodProgress
@@ -89,6 +90,15 @@ interface CheckSchedule {
 /** Re-publishes progress, e.g. when a new period starts at midnight. */
 interface RefreshProgress {
     suspend fun refresh()
+}
+
+/** National holidays: the setting and the holidays of a month (empty while the setting is off). */
+interface ManageHolidays {
+    fun enabled(): Flow<Boolean>
+
+    fun month(month: YearMonth): Flow<List<Holiday>>
+
+    suspend fun setEnabled(enabled: Boolean)
 }
 
 interface ManageAppearance {
