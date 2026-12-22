@@ -8,13 +8,16 @@ import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.port.input.CheckDetection
 import io.github.hespius.onsite.domain.port.input.ManageHolidays
+import io.github.hespius.onsite.domain.port.input.ObservePlan
 import io.github.hespius.onsite.ui.fake.FakeCheckDetection
 import io.github.hespius.onsite.ui.fake.FakeConfigureOffice
 import io.github.hespius.onsite.ui.fake.FakeManageGoalRules
 import io.github.hespius.onsite.ui.fake.FakeManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeManagePreferences
+import io.github.hespius.onsite.ui.fake.FakeObservePlan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -69,6 +72,7 @@ class SettingsViewModelTest {
     private val prefs = FakeManagePreferences()
     private val detection = FakeCheckDetection()
     private val holidays = FakeManageHolidays()
+    private val plans = FakeObservePlan()
 
     @Before
     fun setUp() {
@@ -78,7 +82,18 @@ class SettingsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(holidayPort: ManageHolidays = holidays) = SettingsViewModel(offices, goals, prefs, holidayPort, detection, clock)
+    private fun viewModel(
+        holidayPort: ManageHolidays = holidays,
+        planPort: ObservePlan = plans,
+    ) = SettingsViewModel(
+        configureOffice = offices,
+        manageGoalRules = goals,
+        managePreferences = prefs,
+        manageHolidays = holidayPort,
+        checkDetection = detection,
+        clock = clock,
+        observePlan = planPort,
+    )
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitMatching(predicate: (SettingsUiState) -> Boolean): SettingsUiState {
         while (true) {
@@ -151,7 +166,15 @@ class SettingsViewModelTest {
             prefs.preferences.value = stored
             val silent = SettingsSilentCheckDetection()
 
-            SettingsViewModel(offices, goals, prefs, holidays, silent, clock).state.test {
+            SettingsViewModel(
+                configureOffice = offices,
+                manageGoalRules = goals,
+                managePreferences = prefs,
+                manageHolidays = holidays,
+                checkDetection = silent,
+                clock = clock,
+                observePlan = plans,
+            ).state.test {
                 val loaded = awaitMatching { it.office != null && it.goal != null && it.preferences == stored }
 
                 assertEquals(office, loaded.office)
@@ -248,6 +271,98 @@ class SettingsViewModelTest {
                 vm.setHolidaysEnabled(false).join()
 
                 assertEquals(2, failing.saveCalls)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    // ---- Pro plan (T6): SettingsViewModel(..., observePlan: ObservePlan) as a named constructor parameter;
+    // SettingsUiState.showPro: Boolean = false, true only once the plan is known and is not PRO. ----
+
+    @Test
+    fun showProIsFalseByDefault() {
+        assertFalse(SettingsUiState().showPro)
+    }
+
+    @Test
+    fun showsProOnTheStandardPlan() =
+        runTest {
+            viewModel(planPort = FakeObservePlan(Plan.STANDARD)).state.test {
+                assertTrue(awaitMatching { it.showPro }.showPro)
+            }
+        }
+
+    @Test
+    fun hidesProOnThePro() =
+        runTest {
+            viewModel(planPort = FakeObservePlan(Plan.PRO)).state.test {
+                assertFalse(awaitItem().showPro)
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun hidesProBeforeThePlanIsKnownAndStillLoadsTheRest() =
+        runTest {
+            offices.office.value = office
+
+            viewModel(planPort = FakeObservePlan(initial = null)).state.test {
+                val loaded = awaitMatching { it.office != null }
+
+                assertEquals(office, loaded.office)
+                assertFalse(loaded.showPro)
+            }
+        }
+
+    @Test
+    fun hidesProWhenThePlanBecomesKnownAsPro() =
+        runTest {
+            val unknown = FakeObservePlan(initial = null)
+            viewModel(planPort = unknown).state.test {
+                assertFalse(awaitItem().showPro)
+
+                unknown.emit(Plan.PRO)
+
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun showsProWhenThePlanFallsToStandardWhileOpen() =
+        runTest {
+            val live = FakeObservePlan(Plan.PRO)
+            viewModel(planPort = live).state.test {
+                assertFalse(awaitItem().showPro)
+
+                live.emit(Plan.STANDARD)
+
+                assertTrue(awaitMatching { it.showPro }.showPro)
+            }
+        }
+
+    @Test
+    fun hidesProWhenThePlanRisesToProWhileOpen() =
+        runTest {
+            val live = FakeObservePlan(Plan.STANDARD)
+            viewModel(planPort = live).state.test {
+                awaitMatching { it.showPro }
+
+                live.emit(Plan.PRO)
+
+                assertFalse(awaitMatching { !it.showPro }.showPro)
+            }
+        }
+
+    @Test
+    fun aFailingPlanPortDoesNotCrashHidesProAndTheRestStillLoads() =
+        runTest {
+            offices.office.value = office
+            val failing = FakeObservePlan(Plan.STANDARD, failure = IOException("plan store unavailable"))
+
+            viewModel(planPort = failing).state.test {
+                val loaded = awaitMatching { it.office != null }
+
+                assertEquals(office, loaded.office)
+                assertFalse(loaded.showPro)
                 cancelAndIgnoreRemainingEvents()
             }
         }

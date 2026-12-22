@@ -14,6 +14,7 @@ object Routes {
     const val APPEARANCE = "settings/appearance"
     const val PRIVACY = "settings/privacy"
     const val DETECTION = "settings/detection"
+    const val PRO = "settings/pro"
 }
 
 /** The `onsite://` links that the widget and the notifications open (ADR 0007). */

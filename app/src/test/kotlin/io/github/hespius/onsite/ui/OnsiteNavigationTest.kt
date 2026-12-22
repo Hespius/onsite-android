@@ -43,6 +43,8 @@ import org.robolectric.annotation.Config
  *    Sub-screen onBack is guarded (a second call before recomposition is a no-op, never pops past the tab).
  *    Home onOpenSettings selects the Settings tab; Home onOpenGoals/Detection/Office push Routes.GOALS/DETECTION/OFFICE
  *    over Home. Settings onOpenX push Routes.X over Settings.
+ *  - T6: OnsiteScreens.settings gains `onOpenPro` after onOpenDetection (before modifier) and a new member
+ *    `pro: (onBack: () -> Unit) -> Unit`; Routes.PRO = "settings/pro"; Settings onOpenPro pushes Routes.PRO over Settings.
  *  - `fun NavHostController.openDeepLink(route: String)`: Settings tab selected, then route pushed on top of it.
  *  - `fun detectionAtRisk(health: DetectionHealth?): Boolean` (see DeepLinksTest). Routes/DeepLinks in OnsiteRoutes.kt.
  */
@@ -56,6 +58,7 @@ class OnsiteNavigationTest {
     private var finishSetup: () -> Unit = {}
     private var goalsBack: () -> Unit = {}
     private var detectionBack: () -> Unit = {}
+    private var proBack: () -> Unit = {}
 
     private fun label(
         tag: String,
@@ -83,7 +86,7 @@ class OnsiteNavigationTest {
                     Text("count=$counter", Modifier.testTag("calendar_counter").clickable { counter++ })
                 }
             },
-            settings = { office, goals, notifications, appearance, privacy, detection, _ ->
+            settings = { office, goals, notifications, appearance, privacy, detection, pro, _ ->
                 label(
                     "screen_settings",
                     "office" to office,
@@ -92,6 +95,7 @@ class OnsiteNavigationTest {
                     "appearance" to appearance,
                     "privacy" to privacy,
                     "detection" to detection,
+                    "pro" to pro,
                 )()
             },
             goals = { onBack ->
@@ -105,6 +109,10 @@ class OnsiteNavigationTest {
             detection = { onBack ->
                 detectionBack = onBack
                 label("screen_detection", "back" to onBack)()
+            },
+            pro = { onBack ->
+                proBack = onBack
+                label("screen_pro", "back" to onBack)()
             },
         )
 
@@ -328,5 +336,73 @@ class OnsiteNavigationTest {
         show(atRisk = false)
 
         composeRule.onNodeWithTag("nav_settings_badge").assertDoesNotExist()
+    }
+
+    // ---- Pro plan (T6) ----
+
+    @Test
+    fun theProRouteIsASettingsSubRoute() {
+        assertEquals("settings/pro", Routes.PRO)
+    }
+
+    @Test
+    fun settingsProRowOpensTheProScreen() {
+        show()
+        tap("nav_settings")
+
+        tap("screen_settings.pro")
+
+        composeRule.onNodeWithTag("screen_pro").assertIsDisplayed()
+        assertEquals(Routes.PRO, currentRoute())
+    }
+
+    @Test
+    fun backFromProOpenedInSettingsReturnsToSettings() {
+        show()
+        tap("nav_settings")
+        tap("screen_settings.pro")
+
+        tap("screen_pro.back")
+
+        assertEquals(Routes.SETTINGS, currentRoute())
+        composeRule.onNodeWithTag("screen_settings").assertIsDisplayed()
+    }
+
+    @Test
+    fun backFromProOpenedFromAnotherScreenReturnsToThatScreen() {
+        show()
+        composeRule.runOnUiThread { nav.navigate(Routes.PRO) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("screen_pro").assertIsDisplayed()
+
+        tap("screen_pro.back")
+
+        assertEquals(Routes.HOME, currentRoute())
+    }
+
+    @Test
+    fun doubleBackFromProStaysOnSettings() {
+        show()
+        tap("nav_settings")
+        tap("screen_settings.pro")
+
+        composeRule.runOnUiThread {
+            proBack()
+            proBack()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(Routes.SETTINGS, currentRoute())
+        composeRule.onNodeWithTag("screen_settings").assertIsDisplayed()
+    }
+
+    @Test
+    fun pillIsHiddenOnTheProScreen() {
+        show()
+        tap("nav_settings")
+
+        tap("screen_settings.pro")
+
+        composeRule.onNodeWithTag("nav_settings").assertDoesNotExist()
     }
 }

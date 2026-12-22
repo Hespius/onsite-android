@@ -53,6 +53,7 @@ fun SettingsRoute(
     onOpenAppearance: () -> Unit = {},
     onOpenPrivacy: () -> Unit = {},
     onOpenDetection: () -> Unit = {},
+    onOpenPro: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -68,6 +69,7 @@ fun SettingsRoute(
                 onOpenAppearance = onOpenAppearance,
                 onOpenPrivacy = onOpenPrivacy,
                 onOpenDetection = onOpenDetection,
+                onOpenPro = onOpenPro,
                 onHolidaysChange = { viewModel.setHolidaysEnabled(it) },
             ),
         modifier = modifier,
@@ -115,6 +117,10 @@ fun SettingsScreen(
             SettingsRow("privacy", stringResource(R.string.settings_row_privacy), null, callbacks.onOpenPrivacy)
             RowDivider()
             SettingsRow("detection", stringResource(R.string.settings_row_detection), null, callbacks.onOpenDetection)
+            if (state.showPro) {
+                RowDivider()
+                SettingsRow("pro", stringResource(R.string.settings_row_pro), stringResource(R.string.settings_summary_pro), callbacks.onOpenPro)
+            }
         }
         Spacer(Modifier.height(LocalNavPillClearance.current))
     }
@@ -162,6 +168,12 @@ private val previewState =
 @Composable
 private fun SettingsScreenAllOkPreview() {
     OnsitePreview { SettingsScreen(previewState, SettingsCallbacks()) }
+}
+
+@OnsitePreviews
+@Composable
+private fun SettingsScreenStandardPlanPreview() {
+    OnsitePreview { SettingsScreen(previewState.copy(showPro = true), SettingsCallbacks()) }
 }
 
 @OnsitePreviews
