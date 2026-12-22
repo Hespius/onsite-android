@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,14 +55,18 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.domain.model.DayMark
+import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
 import io.github.hespius.onsite.ui.component.OnsiteCard
 import io.github.hespius.onsite.ui.component.OnsitePreview
@@ -80,6 +87,11 @@ private val DaysInWeek = DayOfWeek.entries.size
 private val DayTouchHeight = 54.dp
 private val TodayRing = 2.dp
 private val TodayInset = 4.dp
+private val HolidayDot = 6.dp
+private val HolidayDotGap = 2.dp
+
+/** Half the height of a digit, in em: lining digits are about 0.72em tall. */
+private const val DIGIT_HALF_HEIGHT = 0.37f
 
 /** Everything the calendar can ask its host to do. Every member defaults to a no-op. */
 data class CalendarCallbacks(
@@ -129,7 +141,8 @@ fun CalendarScreen(
     ) {
         MonthHeader(state, callbacks)
         MonthGrid(state, callbacks.onDayClick)
-        MarksCard(state.counts)
+        MarksCard(state.counts, state.holidays.size)
+        HolidaysCard(state.holidays)
         OutlinedButton(
             onClick = callbacks.onMarkVacationClick,
             modifier = Modifier.testTag("mark_vacation_button").fillMaxWidth().heightIn(min = OnsiteSizes.touchTarget),
@@ -226,7 +239,7 @@ private fun MonthGrid(
                     if (date == null) {
                         Spacer(Modifier.weight(1f))
                     } else {
-                        DayCell(date, state.marks[date], date == state.today, onDayClick, Modifier.weight(1f))
+                        DayCell(date, state.marks[date], state.holidays[date], date == state.today, onDayClick, Modifier.weight(1f))
                     }
                 }
                 repeat(DaysInWeek - week.size) { Spacer(Modifier.weight(1f)) }
@@ -268,6 +281,7 @@ private fun dayLook(
 private fun DayCell(
     date: LocalDate,
     mark: DayMark?,
+    holiday: NationalHoliday?,
     isToday: Boolean,
     onClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
@@ -280,7 +294,9 @@ private fun DayCell(
         listOfNotNull(
             if (isToday) stringResource(R.string.calendar_today) else null,
             if (isWeekend) stringResource(R.string.calendar_weekend) else null,
-            stringResource(mark.statusRes()),
+            holiday?.let { stringResource(it.nameRes()) },
+            // A holiday without a mark is announced by its name alone, not as "nothing recorded".
+            if (mark != null || holiday == null) stringResource(mark.statusRes()) else null,
         ).joinToString(", ")
     val label = stringResource(R.string.day_edit_action, date.formatMedium())
     val scheme = MaterialTheme.colorScheme
@@ -326,21 +342,37 @@ private fun DayCell(
                 fontWeight = if (look.bold || isToday) FontWeight.Bold else FontWeight.Normal,
                 textDecoration = if (look.struck) TextDecoration.LineThrough else null,
             )
+            // The holiday mark is a dot under the number: a shape, in the cell's own content colour so it keeps contrast on every fill.
+            // The dot hangs below the digits' real height, so it keeps clear of the number at any font scale.
+            if (holiday != null) {
+                val digitsHalf = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.fontSize.toDp() } * DIGIT_HALF_HEIGHT
+                Box(
+                    Modifier
+                        .testTag("holiday_dot_$date")
+                        .offset(y = digitsHalf + HolidayDotGap + HolidayDot / 2)
+                        .size(HolidayDot)
+                        .background(look.content, CircleShape),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun MarksCard(counts: MarkCounts) {
+private fun MarksCard(
+    counts: MarkCounts,
+    holidays: Int,
+) {
     OnsiteCard(Modifier.fillMaxWidth().testTag("marks_card"), padding = OnsiteSpacing.md) {
         MarkRow(MarkSwatch.Detected, R.string.calendar_legend_auto, counts.detected, "mark_count_detected")
         MarkRow(MarkSwatch.Manual, R.string.calendar_legend_manual, counts.manual, "mark_count_manual")
         MarkRow(MarkSwatch.DayOff, R.string.calendar_legend_absence, counts.dayOff, "mark_count_dayoff")
         MarkRow(MarkSwatch.Vacation, R.string.calendar_legend_vacation, counts.vacation, "mark_count_vacation")
+        if (holidays > 0) MarkRow(MarkSwatch.Holiday, R.string.calendar_legend_holiday, holidays, "mark_count_holiday")
     }
 }
 
-private enum class MarkSwatch { Detected, Manual, DayOff, Vacation }
+private enum class MarkSwatch { Detected, Manual, DayOff, Vacation, Holiday }
 
 @Composable
 private fun MarkRow(
@@ -357,13 +389,16 @@ private fun MarkRow(
             MarkSwatch.Manual -> Modifier.border(2.dp, scheme.primary, shape)
             MarkSwatch.DayOff -> Modifier.background(scheme.surfaceVariant, shape).border(1.dp, scheme.outline, shape)
             MarkSwatch.Vacation -> Modifier.background(MarkColors.vacation(scheme), shape)
+            MarkSwatch.Holiday -> Modifier
         }
     Row(
         Modifier.fillMaxWidth().heightIn(min = OnsiteSizes.touchTarget).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md),
     ) {
-        Box(swatchModifier.size(OnsiteSpacing.md))
+        Box(swatchModifier.size(OnsiteSpacing.md), contentAlignment = Alignment.Center) {
+            if (swatch == MarkSwatch.Holiday) Box(Modifier.size(HolidayDot).background(scheme.onSurface, CircleShape))
+        }
         Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
         Text(
             count.toString(),
@@ -371,6 +406,41 @@ private fun MarkRow(
             style = MaterialTheme.typography.titleSmall,
             color = scheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun HolidaysCard(holidays: Map<LocalDate, NationalHoliday>) {
+    if (holidays.isEmpty()) return
+    val scheme = MaterialTheme.colorScheme
+    OnsiteCard(Modifier.fillMaxWidth(), padding = OnsiteSpacing.md) {
+        Text(
+            stringResource(R.string.calendar_holidays_title),
+            Modifier.testTag("holidays_card").padding(bottom = OnsiteSpacing.xs).semantics { heading() },
+            style = MaterialTheme.typography.titleSmall,
+            color = scheme.onSurface,
+        )
+        holidays.toSortedMap().forEach { (date, holiday) ->
+            val name = stringResource(holiday.nameRes())
+            val dateText = date.formatMedium()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = OnsiteSizes.touchTarget).padding(vertical = OnsiteSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md),
+            ) {
+                Box(Modifier.size(HolidayDot).background(scheme.onSurface, CircleShape))
+                Text(
+                    buildAnnotatedString {
+                        append(name)
+                        append("\n")
+                        withStyle(SpanStyle(color = scheme.onSurfaceVariant)) { append(dateText) }
+                    },
+                    Modifier.weight(1f).testTag("holiday_$date"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurface,
+                )
+            }
+        }
     }
 }
 
@@ -395,6 +465,7 @@ private val PreviewState =
         visits = 5,
         target = 8,
         counts = MarkCounts(detected = 4, manual = 1, dayOff = 1, vacation = 2),
+        holidays = mapOf(LocalDate.of(2026, 12, 25) to NationalHoliday.CHRISTMAS),
     )
 
 @OnsitePreviews

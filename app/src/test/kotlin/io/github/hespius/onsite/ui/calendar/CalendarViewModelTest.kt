@@ -4,15 +4,23 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
+import io.github.hespius.onsite.domain.model.Holiday
+import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
+import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeEditDay
+import io.github.hespius.onsite.ui.fake.FakeManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeObserveDays
 import io.github.hespius.onsite.ui.fake.FakeObserveProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -49,6 +57,11 @@ import java.time.ZoneOffset
  *    val sheet: DaySheetState?, val vacationDialogOpen: Boolean)
  *  data class DaySheetState(val date: LocalDate, val mark: DayMark?, val canMarkVisit: Boolean, val canClear: Boolean)
  *
+ * Holidays (T4): the constructor gains `manageHolidays: ManageHolidays` (named argument used below), and
+ *  CalendarUiState.holidays: Map<LocalDate, NationalHoliday> = emptyMap()   // holidays of the shown month; empty while the setting is off
+ *  DaySheetState.holiday: NationalHoliday? = null   // trailing property with a default
+ *  Holidays never enter `marks` or `counts.dayOff`; the state must not wait for the holiday flow.
+ *
  * CalendarUiState must have defaults for every property except none (a default `CalendarUiState()` is the initial value).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +72,7 @@ class CalendarViewModelTest {
     private val days = FakeObserveDays()
     private val progress = FakeObserveProgress()
     private val editDay = FakeEditDay()
+    private val holidays = FakeManageHolidays()
 
     @Before
     fun setUp() {
@@ -87,7 +101,18 @@ class CalendarViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = CalendarViewModel(days, progress, editDay, clock)
+    private val christmas = LocalDate.of(2026, 12, 25)
+
+    private fun viewModel(manageHolidays: ManageHolidays = holidays) =
+        CalendarViewModel(
+            observeDays = days,
+            observeProgress = progress,
+            editDay = editDay,
+            manageHolidays = manageHolidays,
+            clock = clock,
+        )
+
+    private fun withChristmas() = holidays.setHolidays(december, listOf(Holiday(christmas, NationalHoliday.CHRISTMAS)))
 
     private suspend fun ReceiveTurbine<CalendarUiState>.awaitState(predicate: (CalendarUiState) -> Boolean): CalendarUiState {
         while (true) {
@@ -301,6 +326,186 @@ class CalendarViewModelTest {
                 vm.dismissVacationDialog()
                 awaitState { !it.vacationDialogOpen }
                 assertTrue(editDay.rangeMarks.isEmpty())
+            }
+        }
+
+    @Test
+    fun shownMonthExposesItsHolidaysByDate() =
+        runTest {
+            withChristmas()
+            viewModel().state.test {
+                val state = awaitState { it.marks.isNotEmpty() && it.holidays.isNotEmpty() }
+                assertEquals(mapOf(christmas to NationalHoliday.CHRISTMAS), state.holidays)
+            }
+        }
+
+    @Test
+    fun holidaysAreNotMarksAndDoNotCountAsDaysOff() =
+        runTest {
+            withChristmas()
+            viewModel().state.test {
+                val state = awaitState { it.marks.isNotEmpty() && it.holidays.isNotEmpty() }
+                assertFalse(christmas in state.marks)
+                assertEquals(1, state.counts.dayOff)
+                assertEquals(3, state.visits)
+            }
+        }
+
+    @Test
+    fun holidayOnTopOfAnAbsenceMarkIsCountedOnceAsDayOff() =
+        runTest {
+            days.days.value = days.days.value + (december to listOf(DayRecord(christmas, DayMark.ABSENCE)))
+            withChristmas()
+            viewModel().state.test {
+                val state = awaitState { it.marks.isNotEmpty() && it.holidays.isNotEmpty() }
+                assertEquals(1, state.counts.dayOff)
+            }
+        }
+
+    @Test
+    fun withTheSettingOffNoHolidayIsExposedNorOnTheSheet() =
+        runTest {
+            withChristmas()
+            holidays.enabled.value = false
+            val vm = viewModel()
+            vm.state.test {
+                assertTrue(awaitState { it.marks.isNotEmpty() }.holidays.isEmpty())
+                vm.selectDay(christmas)
+                assertNull(awaitState { it.sheet != null }.sheet!!.holiday)
+            }
+        }
+
+    @Test
+    fun turningTheSettingOnLaterShowsTheHolidays() =
+        runTest {
+            withChristmas()
+            holidays.enabled.value = false
+            viewModel().state.test {
+                awaitState { it.marks.isNotEmpty() && it.holidays.isEmpty() }
+                holidays.enabled.value = true
+                assertEquals(setOf(christmas), awaitState { it.holidays.isNotEmpty() }.holidays.keys)
+            }
+        }
+
+    @Test
+    fun daysAreShownEvenIfTheHolidayFlowNeverEmits() =
+        runTest {
+            val silent =
+                object : ManageHolidays {
+                    override fun enabled(): Flow<Boolean> = flowOf(true)
+
+                    override fun month(month: YearMonth): Flow<List<Holiday>> = flow { awaitCancellation() }
+
+                    override suspend fun setEnabled(enabled: Boolean) = Unit
+                }
+            viewModel(silent).state.test {
+                val state = awaitState { it.marks.isNotEmpty() }
+                assertEquals(6, state.marks.size)
+                assertTrue(state.holidays.isEmpty())
+            }
+        }
+
+    @Test
+    fun movingToAnotherMonthShowsThatMonthsHolidays() =
+        runTest {
+            withChristmas()
+            val november = YearMonth.of(2026, 11)
+            holidays.setHolidays(
+                november,
+                listOf(
+                    Holiday(LocalDate.of(2026, 11, 15), NationalHoliday.REPUBLIC_DAY),
+                    Holiday(LocalDate.of(2026, 11, 20), NationalHoliday.BLACK_AWARENESS_DAY),
+                ),
+            )
+            val vm = viewModel()
+            vm.state.test {
+                awaitState { it.holidays.keys == setOf(christmas) }
+                vm.previousMonth()
+                val state = awaitState { it.month == november && it.holidays.isNotEmpty() }
+                assertEquals(
+                    mapOf(
+                        LocalDate.of(2026, 11, 15) to NationalHoliday.REPUBLIC_DAY,
+                        LocalDate.of(2026, 11, 20) to NationalHoliday.BLACK_AWARENESS_DAY,
+                    ),
+                    state.holidays,
+                )
+            }
+        }
+
+    @Test
+    fun monthWithoutHolidaysHasNoneInTheState() =
+        runTest {
+            withChristmas()
+            val vm = viewModel()
+            vm.state.test {
+                awaitState { it.holidays.isNotEmpty() }
+                vm.previousMonth()
+                assertTrue(awaitState { it.month == YearMonth.of(2026, 11) }.holidays.isEmpty())
+            }
+        }
+
+    @Test
+    fun sheetOfAHolidayCarriesItAndOffersNoClearWithoutAManualMark() =
+        runTest {
+            withChristmas()
+            val vm = viewModel()
+            vm.state.test {
+                awaitState { it.holidays.isNotEmpty() }
+                vm.selectDay(christmas)
+                val sheet = awaitState { it.sheet != null }.sheet!!
+                assertEquals(NationalHoliday.CHRISTMAS, sheet.holiday)
+                assertNull(sheet.mark)
+                // Christmas is still in the future on the test clock (2026-12-16).
+                assertFalse(sheet.canMarkVisit)
+                assertFalse(sheet.canClear)
+            }
+        }
+
+    @Test
+    fun sheetOfAPastHolidayOffersAVisitAndNoClear() =
+        runTest {
+            val november = YearMonth.of(2026, 11)
+            val blackAwarenessDay = LocalDate.of(2026, 11, 20)
+            holidays.setHolidays(november, listOf(Holiday(blackAwarenessDay, NationalHoliday.BLACK_AWARENESS_DAY)))
+            val vm = viewModel()
+            vm.state.test {
+                awaitState { it.marks.isNotEmpty() }
+                vm.previousMonth()
+                awaitState { it.month == november && it.holidays.isNotEmpty() }
+                vm.selectDay(blackAwarenessDay)
+                val sheet = awaitState { it.sheet != null }.sheet!!
+                assertEquals(NationalHoliday.BLACK_AWARENESS_DAY, sheet.holiday)
+                assertNull(sheet.mark)
+                assertTrue(sheet.canMarkVisit)
+                assertFalse(sheet.canClear)
+            }
+        }
+
+    @Test
+    fun sheetOfAHolidayWithAManualMarkOffersClear() =
+        runTest {
+            days.days.value = days.days.value + (december to listOf(DayRecord(christmas, DayMark.ATTENDED_MANUAL)))
+            withChristmas()
+            val vm = viewModel()
+            vm.state.test {
+                awaitState { it.holidays.isNotEmpty() && it.marks.isNotEmpty() }
+                vm.selectDay(christmas)
+                val sheet = awaitState { it.sheet != null }.sheet!!
+                assertEquals(NationalHoliday.CHRISTMAS, sheet.holiday)
+                assertEquals(DayMark.ATTENDED_MANUAL, sheet.mark)
+                assertTrue(sheet.canClear)
+            }
+        }
+
+    @Test
+    fun sheetOfAnOrdinaryDayHasNoHoliday() =
+        runTest {
+            withChristmas()
+            val vm = viewModel()
+            vm.state.test {
+                awaitState { it.holidays.isNotEmpty() }
+                vm.selectDay(LocalDate.of(2026, 12, 9))
+                assertNull(awaitState { it.sheet != null }.sheet!!.holiday)
             }
         }
 
