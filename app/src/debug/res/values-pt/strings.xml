@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_switch_launcher_label">Plano do Onsite</string>
+    <string name="plan_switch_title">Plano</string>
+    <string name="plan_switch_notice">Esta tela existe apenas em versões de teste.</string>
+    <string name="plan_switch_standard">Padrão</string>
+    <string name="plan_switch_pro">Pro</string>
+</resources>
