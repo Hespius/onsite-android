@@ -9,6 +9,7 @@ Today the goal is 8 visits per month; from 2028 it will be 3 per week. Vacation 
 - A goal is a `GoalRule(effectiveFrom, target, cadence)`. The rule in force for a day is the newest one that starts on or before the end of that day's period, so a new rule already governs the period in which it starts. Past periods keep being judged by the rule of their time.
 - Vacation adjustment: `ceil(target × (workdays − vacation workdays) / workdays)`, with workdays = Monday–Friday. It sits behind the `VacationAdjustment` interface because the company rule still has to be confirmed.
 - Weekend visits count toward the goal.
+- Holidays and days off never lower a target. They do leave the count of remaining workdays, see [ADR 0009](0009-national-holidays.md).
 
 ## Consequences
 - Switching to the weekly goal in 2028 is data, not code.

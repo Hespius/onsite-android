@@ -4,21 +4,25 @@ import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.model.isWorkday
 import io.github.hespius.onsite.domain.policy.BehindSchedulePolicy
+import io.github.hespius.onsite.domain.policy.BrazilianHolidays
 import io.github.hespius.onsite.domain.port.input.CheckSchedule
 import io.github.hespius.onsite.domain.port.input.ConfigureOffice
 import io.github.hespius.onsite.domain.port.input.ManageGoalRules
+import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.domain.port.input.ManagePreferences
 import io.github.hespius.onsite.domain.port.input.ObserveDays
 import io.github.hespius.onsite.domain.port.input.ObserveProgress
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
 import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
@@ -98,6 +102,7 @@ class ManagePreferencesService(
 class CheckScheduleService(
     private val days: DayRecordRepository,
     private val preferences: PreferencesRepository,
+    private val holidaySettings: HolidaySettingsRepository,
     private val notifier: Notifier,
     private val progress: ProgressService,
     private val clock: Clock,
@@ -108,11 +113,29 @@ class CheckScheduleService(
         if (!today.isWorkday) return
 
         val todayMark = days.get(today)?.mark
-        if (todayMark == DayMark.VACATION) return
+        if (todayMark == DayMark.VACATION || todayMark == DayMark.ABSENCE) return
+        if (holidaySettings.isEnabled() && BrazilianHolidays.on(today) != null) return
 
         val snapshot = progress.snapshot()
         val remaining = snapshot.remainingWorkdays
 
         if (BehindSchedulePolicy.isBehind(snapshot.current, remaining)) notifier.behindSchedule(snapshot, remaining)
+    }
+}
+
+class ManageHolidaysService(
+    private val settings: HolidaySettingsRepository,
+    private val progress: ProgressService,
+) : ManageHolidays {
+    override fun enabled(): Flow<Boolean> = settings.observe()
+
+    override fun month(month: YearMonth): Flow<List<Holiday>> =
+        settings.observe().map { enabled ->
+            if (enabled) BrazilianHolidays.inYear(month.year).filter { YearMonth.from(it.date) == month } else emptyList()
+        }
+
+    override suspend fun setEnabled(enabled: Boolean) {
+        settings.save(enabled)
+        progress.publish()
     }
 }

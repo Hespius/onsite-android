@@ -10,7 +10,7 @@
     <string name="day_attended">Fui ao escritório</string>
     <string name="day_not_attended">Não fui</string>
     <string name="day_vacation">Férias</string>
-    <string name="day_absence">Folga / feriado</string>
+    <string name="day_absence">Folga / feriado local</string>
     <string name="day_clear">Limpar</string>
     <string name="day_status_auto">Detectada automaticamente</string>
     <string name="day_status_manual">Adicionada manualmente</string>
@@ -32,4 +32,16 @@
         <item quantity="other">%1$d idas</item>
     </plurals>
     <string name="day_edit_action">Editar %1$s</string>
+    <string name="holiday_new_year">Confraternização Universal</string>
+    <string name="holiday_good_friday">Sexta-feira Santa</string>
+    <string name="holiday_tiradentes">Tiradentes</string>
+    <string name="holiday_labour_day">Dia do Trabalho</string>
+    <string name="holiday_independence_day">Independência do Brasil</string>
+    <string name="holiday_our_lady_aparecida">Nossa Senhora Aparecida</string>
+    <string name="holiday_all_souls">Finados</string>
+    <string name="holiday_republic_day">Proclamação da República</string>
+    <string name="holiday_black_awareness_day">Consciência Negra</string>
+    <string name="holiday_christmas">Natal</string>
+    <string name="calendar_holidays_title">Feriados do mês</string>
+    <string name="calendar_legend_holiday">Feriado nacional</string>
 </resources>

@@ -260,4 +260,81 @@ class RoomRepositoriesTest {
             adapter.detection.wasDetecting() shouldBe true
             adapter.appearance.observe().first() shouldBe light
         }
+
+    @Test
+    fun automaticHolidaysAreOnWhenThereIsNoSettingsRow() =
+        runTest {
+            val repository = PersistenceAdapter(db).holidaySettings
+
+            repository.isEnabled() shouldBe true
+            repository.observe().first() shouldBe true
+        }
+
+    @Test
+    fun automaticHolidaysRoundTripAndEmitEachChange() =
+        runTest {
+            val repository = PersistenceAdapter(db).holidaySettings
+
+            repository.observe().test {
+                awaitItem() shouldBe true
+                repository.save(false)
+                awaitItem() shouldBe false
+                repository.isEnabled() shouldBe false
+                repository.save(true)
+                awaitItem() shouldBe true
+                repository.isEnabled() shouldBe true
+            }
+        }
+
+    @Test
+    fun turningAutomaticHolidaysOffWithoutASettingsRowKeepsTheOtherDefaults() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+
+            adapter.holidaySettings.save(false)
+
+            adapter.holidaySettings.isEnabled() shouldBe false
+            adapter.office.get().shouldBeNull()
+            adapter.preferences.get() shouldBe NotificationPreferences()
+            adapter.detection.wasDetecting() shouldBe false
+        }
+
+    @Test
+    fun savingAutomaticHolidaysKeepsOfficePreferencesAppearanceAndDetectionState() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            val location = OfficeLocation(-23.56, -46.65, 200)
+            val custom = NotificationPreferences(notifyPresence = false, behindScheduleTime = LocalTime.of(8, 30))
+            val light = Appearance(ThemeMode.LIGHT, ColorSource.Wallpaper)
+            adapter.office.save(location)
+            adapter.preferences.save(custom)
+            adapter.appearance.save(light)
+            adapter.detection.save(true)
+
+            adapter.holidaySettings.save(false)
+
+            adapter.office.get() shouldBe location
+            adapter.preferences.get() shouldBe custom
+            adapter.appearance.observe().first() shouldBe light
+            adapter.detection.wasDetecting() shouldBe true
+        }
+
+    @Test
+    fun savingOfficePreferencesAppearanceAndDetectionKeepsAutomaticHolidaysOff() =
+        runTest {
+            val adapter = PersistenceAdapter(db)
+            adapter.holidaySettings.save(false)
+
+            adapter.office.save(OfficeLocation(-23.56, -46.65, 200))
+            adapter.holidaySettings.isEnabled() shouldBe false
+            adapter.office.clear()
+            adapter.holidaySettings.isEnabled() shouldBe false
+            adapter.preferences.save(NotificationPreferences(notifyPresence = false))
+            adapter.holidaySettings.isEnabled() shouldBe false
+            adapter.appearance.save(Appearance(ThemeMode.LIGHT, ColorSource.Wallpaper))
+            adapter.holidaySettings.isEnabled() shouldBe false
+            adapter.detection.save(true)
+            adapter.holidaySettings.isEnabled() shouldBe false
+            adapter.holidaySettings.observe().first() shouldBe false
+        }
 }

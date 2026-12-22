@@ -5,6 +5,7 @@ import io.github.hespius.onsite.domain.port.output.AppearanceRepository
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
 import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
@@ -25,4 +26,5 @@ class PersistenceAdapter internal constructor(
     val preferences: PreferencesRepository = RoomPreferencesRepository(database.settingsDao())
     val appearance: AppearanceRepository = RoomAppearanceRepository(database.settingsDao())
     val detection: DetectionStateRepository = RoomDetectionStateRepository(database.settingsDao())
+    val holidaySettings: HolidaySettingsRepository = RoomHolidaySettingsRepository(database.holidaySettingsDao())
 }

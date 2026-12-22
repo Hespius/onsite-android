@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest
-import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
 import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.test.core.app.ApplicationProvider
@@ -33,7 +32,7 @@ import java.time.LocalDate
  *    `small` is the week title, previous periods and secondary lines.
  *  - `fittedCount(base: TextUnit, digits: Int, ofText: String?, ofSp: Float, width: Float, scale: Float): TextUnit` and the
  *    helpers it is fed with, `ofTargetSize(step): TextUnit`, `squarePadding(step): Dp`, `largePadding(step): Dp` and
- *    `largeBodyWidth(step, withWeek: Boolean): Float`, all made internal (they are private in WidgetLayouts.kt now).
+ *    `largeBodyWidth(step, withWeek: Boolean): Float`, all internal in WidgetLayouts.kt.
  *  - `WidgetTexts.previousPeriods: List<String>` (replaces `previous`) and `WidgetTexts.lastVisitShort: String?`.
  *  - `WidgetSizes.SquareMedium` (130x160), `SquareTall` (130x300), `LargeMedium` (276x160), `LargeTall` (276x300),
  *    all in `WidgetSizes.layouts` / `all`; `Square` (130x220) and `Large` (276x220) are the regular step.
@@ -65,7 +64,7 @@ class WidgetStepTest {
         state: WidgetState,
         size: DpSize,
         check: GlanceAppWidgetUnitTest.() -> Unit,
-    ) = runGlanceAppWidgetUnitTest {
+    ) = runWidgetTest {
         setContext(context)
         setAppWidgetSize(size)
         provideComposable { WidgetContent(state) }

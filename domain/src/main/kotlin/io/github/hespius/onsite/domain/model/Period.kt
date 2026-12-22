@@ -17,7 +17,7 @@ sealed interface Period {
 
     fun days(): List<LocalDate> = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(end) }.toList()
 
-    /** Monday to Friday. Holidays are deliberately not special (see ADR 0004). */
+    /** Monday to Friday. Holidays and absences are left out only of the remaining workdays (see ADR 0004). */
     fun workdays(): List<LocalDate> = days().filter(LocalDate::isWorkday)
 
     /** The period of the same kind right before this one. */

@@ -91,8 +91,8 @@ class ObserveProgressServiceTest {
         runTest {
             val env = TestEnvironment().apply { eightPerMonth() }
 
-            // Wed 12/16 to Thu 12/31: 16-18, 21-25, 28-31
-            env.snapshot().remainingWorkdays shouldBe 12
+            // Wed 12/16 to Thu 12/31: 16-18, 21-24, 28-31 (Christmas on the 25th leaves the count)
+            env.snapshot().remainingWorkdays shouldBe 11
         }
 
     @Test
@@ -101,7 +101,7 @@ class ObserveProgressServiceTest {
             val env = TestEnvironment().apply { eightPerMonth() }
             env.mark(LocalDate.of(2026, 12, 16), DayMark.ATTENDED_AUTOMATIC)
 
-            env.snapshot().remainingWorkdays shouldBe 11
+            env.snapshot().remainingWorkdays shouldBe 10 // 17-18, 21-24, 28-31
         }
 
     @Test
@@ -129,7 +129,7 @@ class ObserveProgressServiceTest {
         runTest {
             val env = TestEnvironment(today = LocalDate.of(2026, 12, 19)).apply { eightPerMonth() } // Saturday
 
-            env.snapshot().remainingWorkdays shouldBe 9 // 21-25, 28-31
+            env.snapshot().remainingWorkdays shouldBe 8 // 21-24, 28-31
         }
 
     @Test
@@ -224,7 +224,7 @@ class ObserveProgressServiceTest {
                 env.mark(LocalDate.of(2026, 12, 15), DayMark.ATTENDED_MANUAL)
                 val updated = awaitItem()
                 updated.lastVisit shouldBe LocalDate.of(2026, 12, 15)
-                updated.remainingWorkdays shouldBe 12
+                updated.remainingWorkdays shouldBe 11
             }
         }
 
@@ -238,5 +238,137 @@ class ObserveProgressServiceTest {
 
             week.map { it.date } shouldBe (14..18).map { LocalDate.of(2026, 12, it) }
             week.map { it.visited } shouldBe listOf(false, true, false, false, false)
+        }
+
+    private val tuesday = LocalDate.of(2026, 12, 22)
+    private val christmas = LocalDate.of(2026, 12, 25)
+
+    @Test
+    fun `Christmas leaves the remaining workdays and holidays off brings it back`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+
+            env.snapshot().remainingWorkdays shouldBe 7
+            env.holidaySettings.save(false)
+            env.snapshot().remainingWorkdays shouldBe 8
+        }
+
+    @Test
+    fun `with today visited Christmas still leaves the count`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+            env.mark(tuesday, DayMark.ATTENDED_AUTOMATIC)
+
+            env.snapshot().remainingWorkdays shouldBe 6
+        }
+
+    @Test
+    fun `holidays off and Christmas marked absence leave seven`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+            env.holidaySettings.save(false)
+            env.mark(christmas, DayMark.ABSENCE)
+
+            env.snapshot().remainingWorkdays shouldBe 7
+        }
+
+    @Test
+    fun `holidays on and Christmas marked absence still leave seven`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+            env.mark(christmas, DayMark.ABSENCE)
+
+            env.snapshot().remainingWorkdays shouldBe 7
+        }
+
+    @Test
+    fun `absence on the 24th as well leaves six`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+            env.mark(christmas, DayMark.ABSENCE)
+            env.mark(LocalDate.of(2026, 12, 24), DayMark.ABSENCE)
+
+            env.snapshot().remainingWorkdays shouldBe 6
+        }
+
+    @Test
+    fun `remaining workdays of a weekly goal leave the holiday`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday)
+            env.rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 3, cadence = Cadence.WEEKLY))
+
+            env.snapshot().remainingWorkdays shouldBe 3 // 22, 23, 24
+        }
+
+    @Test
+    fun `a weekend holiday changes no count`() =
+        runTest {
+            // Week of Mon 9 to Sun 15 Nov: Republic Day is that Sunday.
+            val env = TestEnvironment(today = LocalDate.of(2026, 11, 9))
+            env.rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 3, cadence = Cadence.WEEKLY))
+
+            env.snapshot().remainingWorkdays shouldBe 5
+            env.holidaySettings.save(false)
+            env.snapshot().remainingWorkdays shouldBe 5
+        }
+
+    @Test
+    fun `holidays and absence leave the target untouched`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 12, 24), DayMark.ABSENCE)
+
+            val current = env.snapshot().current
+
+            current.baseTarget shouldBe 8
+            current.target shouldBe 8
+            current.vacationWorkdays shouldBe 0
+            current.period.workdays().size shouldBe 23
+        }
+
+    @Test
+    fun `vacation on a holiday still counts as a vacation workday in the target`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday)
+            env.rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 23, cadence = Cadence.MONTHLY))
+            env.mark(christmas, DayMark.VACATION)
+
+            val current = env.snapshot().current
+
+            current.vacationWorkdays shouldBe 1
+            current.target shouldBe 22 // ceil(23 * 22 / 23)
+        }
+
+    @Test
+    fun `a visit on a holiday adds one to the attended days`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 28)).apply { eightPerMonth() }
+            env.mark(christmas, DayMark.ATTENDED_MANUAL)
+
+            env.snapshot().current.attendedDays shouldBe 1
+        }
+
+    @Test
+    fun `the explicit not attended mark on a holiday keeps the day out of the count`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+            env.mark(christmas, DayMark.NOT_ATTENDED_MANUAL)
+
+            val snapshot = env.snapshot()
+
+            snapshot.current.attendedDays shouldBe 0
+            snapshot.remainingWorkdays shouldBe 7
+        }
+
+    @Test
+    fun `an observed snapshot follows the holiday setting`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+
+            ObserveProgressService(env.progress).current().test {
+                awaitItem().remainingWorkdays shouldBe 7
+                env.holidaySettings.save(false)
+                awaitItem().remainingWorkdays shouldBe 8
+            }
         }
 }

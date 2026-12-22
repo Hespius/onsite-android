@@ -19,6 +19,7 @@ import io.github.hespius.onsite.domain.port.input.ConfigureOffice
 import io.github.hespius.onsite.domain.port.input.EditDay
 import io.github.hespius.onsite.domain.port.input.ManageAppearance
 import io.github.hespius.onsite.domain.port.input.ManageGoalRules
+import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.domain.port.input.ManagePreferences
 import io.github.hespius.onsite.domain.port.input.ObserveDays
 import io.github.hespius.onsite.domain.port.input.ObserveProgress
@@ -33,6 +34,7 @@ import io.github.hespius.onsite.domain.port.output.DetectionPublisher
 import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
@@ -45,6 +47,7 @@ import io.github.hespius.onsite.domain.usecase.ConfigureOfficeService
 import io.github.hespius.onsite.domain.usecase.EditDayService
 import io.github.hespius.onsite.domain.usecase.ManageAppearanceService
 import io.github.hespius.onsite.domain.usecase.ManageGoalRulesService
+import io.github.hespius.onsite.domain.usecase.ManageHolidaysService
 import io.github.hespius.onsite.domain.usecase.ManagePreferencesService
 import io.github.hespius.onsite.domain.usecase.ObserveDaysService
 import io.github.hespius.onsite.domain.usecase.ObserveProgressService
@@ -113,9 +116,10 @@ object InputPortModule {
     fun progressService(
         days: DayRecordRepository,
         rules: GoalRuleRepository,
+        holidaySettings: HolidaySettingsRepository,
         publisher: ProgressPublisher,
         clock: Clock,
-    ) = ProgressService(days, rules, publisher, clock)
+    ) = ProgressService(days, rules, holidaySettings, publisher, clock)
 
     @Provides fun refreshProgress(progress: ProgressService): RefreshProgress = progress
 
@@ -158,10 +162,11 @@ object InputPortModule {
     fun checkSchedule(
         days: DayRecordRepository,
         preferences: PreferencesRepository,
+        holidaySettings: HolidaySettingsRepository,
         notifier: Notifier,
         progress: ProgressService,
         clock: Clock,
-    ): CheckSchedule = CheckScheduleService(days, preferences, notifier, progress, clock)
+    ): CheckSchedule = CheckScheduleService(days, preferences, holidaySettings, notifier, progress, clock)
 }
 
 @Module
@@ -184,4 +189,16 @@ object DetectionAndAppearanceModule {
         office: OfficeRepository,
         geofence: GeofenceRegistrar,
     ): CheckDetection = CheckDetectionService(probe, state, publisher, alerter, office, geofence)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object HolidayModule {
+    @Provides fun holidaySettings(p: PersistenceAdapter): HolidaySettingsRepository = p.holidaySettings
+
+    @Provides
+    fun manageHolidays(
+        settings: HolidaySettingsRepository,
+        progress: ProgressService,
+    ): ManageHolidays = ManageHolidaysService(settings, progress)
 }

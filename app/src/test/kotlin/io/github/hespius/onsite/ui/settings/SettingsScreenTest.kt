@@ -1,6 +1,17 @@
 package io.github.hespius.onsite.ui.settings
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -9,20 +20,36 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.domain.port.input.ManageHolidays
+import io.github.hespius.onsite.ui.fake.FakeCheckDetection
+import io.github.hespius.onsite.ui.fake.FakeConfigureOffice
+import io.github.hespius.onsite.ui.fake.FakeManageGoalRules
+import io.github.hespius.onsite.ui.fake.FakeManageHolidays
+import io.github.hespius.onsite.ui.fake.FakeManagePreferences
 import io.github.hespius.onsite.ui.theme.OnsiteTheme
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
+import java.time.ZoneId
 
 /**
  * Target API (implementer creates), package io.github.hespius.onsite.ui.settings:
@@ -142,4 +169,140 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithTag("detection_status_block").assertDoesNotExist()
     }
+
+    // ---- T5: national holidays switch ----
+    // Assumed API: SettingsUiState.holidaysEnabled: Boolean = true; SettingsCallbacks.onHolidaysChange: (Boolean) -> Unit;
+    // SettingsViewModel.setHolidaysEnabled(Boolean); row tag "settings_row_holidays" on the toggleable node itself;
+    // strings (en) "National holidays (Brazil)" / "Not counted as remaining workdays".
+
+    private val holidaysTag = "settings_row_holidays"
+    private val holidaysTitle = "National holidays (Brazil)"
+    private val holidaysSummary = "Not counted as remaining workdays"
+
+    private fun showWithViewModel(holidays: ManageHolidays) {
+        val viewModel =
+            SettingsViewModel(
+                FakeConfigureOffice(),
+                FakeManageGoalRules(),
+                FakeManagePreferences(),
+                holidays,
+                FakeCheckDetection(),
+                Clock.fixed(Instant.parse("2026-12-16T11:00:00Z"), ZoneId.of("UTC")),
+            )
+        composeRule.setContent {
+            OnsiteTheme {
+                val state by viewModel.state.collectAsState()
+                SettingsScreen(state, SettingsCallbacks(onHolidaysChange = { viewModel.setHolidaysEnabled(it) }))
+            }
+        }
+    }
+
+    @Test
+    fun holidaysRowIsOnByDefaultWithTitleAndSummary() {
+        show(SettingsUiState())
+
+        composeRule.onNodeWithTag(holidaysTag).performScrollTo().assertIsDisplayed().assertIsOn()
+        composeRule.onNodeWithText(holidaysTitle).assertIsDisplayed()
+        composeRule.onNodeWithText(holidaysSummary).assertIsDisplayed()
+    }
+
+    @Test
+    fun holidaysRowSitsRightBelowGoals() {
+        show()
+
+        val goals = composeRule.onNodeWithTag("settings_row_goals").getBoundsInRoot()
+        val holidays = composeRule.onNodeWithTag(holidaysTag).getBoundsInRoot()
+        val notifications = composeRule.onNodeWithTag("settings_row_notifications").getBoundsInRoot()
+
+        assertTrue(goals.bottom <= holidays.top)
+        assertTrue(holidays.bottom <= notifications.top)
+    }
+
+    @Test
+    fun holidaysRowShowsOffWhenTheSettingIsOff() {
+        show(full.copy(holidaysEnabled = false))
+
+        composeRule.onNodeWithTag(holidaysTag).performScrollTo().assertIsOff()
+    }
+
+    @Test
+    fun holidaysRowIsOneSwitchNodeReadingTitleSummaryAndStateTogether() {
+        show()
+
+        composeRule
+            .onNodeWithTag(holidaysTag)
+            .performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+            .assert(
+                SemanticsMatcher("text has title and summary") { node ->
+                    val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                    holidaysTitle in texts && holidaysSummary in texts
+                },
+            )
+            .assertIsOn()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun tappingTheTitleCallsOnHolidaysChangeOnceWithFalse() {
+        val calls = mutableListOf<Boolean>()
+        show(callbacks = SettingsCallbacks(onHolidaysChange = { calls += it }))
+
+        composeRule.onNodeWithText(holidaysTitle, useUnmergedTree = true).performScrollTo().performClick()
+
+        assertEquals(listOf(false), calls)
+    }
+
+    @Test
+    fun tappingTheSummaryCallsOnHolidaysChangeOnceWithFalse() {
+        val calls = mutableListOf<Boolean>()
+        show(callbacks = SettingsCallbacks(onHolidaysChange = { calls += it }))
+
+        composeRule.onNodeWithText(holidaysSummary, useUnmergedTree = true).performScrollTo().performClick()
+
+        assertEquals(listOf(false), calls)
+    }
+
+    @Test
+    fun tappingAnOffRowAsksForOn() {
+        val calls = mutableListOf<Boolean>()
+        show(full.copy(holidaysEnabled = false), SettingsCallbacks(onHolidaysChange = { calls += it }))
+
+        composeRule.onNodeWithTag(holidaysTag).performScrollTo().performClick()
+
+        assertEquals(listOf(true), calls)
+    }
+
+    @Test
+    fun tappingTheRowTurnsItOffAndTappingAgainTurnsItOn() {
+        val holidays = FakeManageHolidays()
+        showWithViewModel(holidays)
+
+        composeRule.onNodeWithText(holidaysSummary, useUnmergedTree = true).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(holidaysTag).assertIsOff()
+        assertEquals(listOf(false), holidays.setEnabledCalls)
+
+        composeRule.onNodeWithText(holidaysTitle, useUnmergedTree = true).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(holidaysTag).assertIsOn()
+        assertEquals(listOf(false, true), holidays.setEnabledCalls)
+    }
+
+    @Test
+    fun settingsRendersWhileTheHolidayFlowHasNotEmitted() {
+        showWithViewModel(SilentManageHolidays())
+
+        composeRule.onNodeWithTag("settings_row_office").assertIsDisplayed()
+        composeRule.onNodeWithTag(holidaysTag).performScrollTo().assertIsDisplayed()
+    }
+}
+
+/** Holiday port whose setting flow never emits, like a database that has not answered yet. */
+private class SilentManageHolidays : ManageHolidays {
+    override fun enabled(): Flow<Boolean> = flow { awaitCancellation() }
+
+    override fun month(month: YearMonth): Flow<List<Holiday>> = flow { emit(emptyList()) }
+
+    override suspend fun setEnabled(enabled: Boolean) = Unit
 }

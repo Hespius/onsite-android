@@ -13,7 +13,6 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
 import androidx.glance.testing.GlanceNodeMatcher
 import androidx.glance.testing.unit.MappedNode
 import androidx.test.core.app.ApplicationProvider
@@ -389,7 +388,7 @@ class WidgetSegmentBarRenderTest {
             )
         sizes.forEach { size ->
             states.forEach { state ->
-                runGlanceAppWidgetUnitTest {
+                runWidgetTest {
                     setContext(context)
                     setAppWidgetSize(size)
                     provideComposable { WidgetContent(state) }

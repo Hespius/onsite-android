@@ -7,6 +7,7 @@ import io.github.hespius.onsite.domain.policy.DailyPresencePolicy
 import io.github.hespius.onsite.domain.service.ProgressService
 import io.github.hespius.onsite.domain.usecase.CheckDetectionService
 import io.github.hespius.onsite.domain.usecase.ManageAppearanceService
+import io.github.hespius.onsite.domain.usecase.ManageHolidaysService
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -31,11 +32,13 @@ class TestEnvironment(
     val detectionState = InMemoryDetectionStateRepository()
     val detectionPublisher = RecordingDetectionPublisher()
     val detectionAlerter = RecordingDetectionAlerter()
+    val holidaySettings = InMemoryHolidaySettingsRepository()
     val presencePolicy = DailyPresencePolicy()
 
     val manageAppearance = ManageAppearanceService(appearances, appearancePublisher)
     val checkDetection = CheckDetectionService(probe, detectionState, detectionPublisher, detectionAlerter, office, geofence)
-    val progress = ProgressService(days, rules, publisher, clock)
+    val progress = ProgressService(days, rules, holidaySettings, publisher, clock)
+    val manageHolidays = ManageHolidaysService(holidaySettings, progress)
 
     suspend fun eightPerMonth() = rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 8, cadence = Cadence.MONTHLY))
 }

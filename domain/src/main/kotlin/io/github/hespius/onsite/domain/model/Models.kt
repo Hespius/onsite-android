@@ -47,7 +47,7 @@ enum class DayMark {
     /** Vacation lowers the goal of its period. */
     VACATION,
 
-    /** Any other day off (sick leave, day off, holiday): recorded only, goal unchanged. */
+    /** Any other day off (sick leave, day off, holiday): goal unchanged, but the day leaves the remaining workdays. */
     ABSENCE,
     ;
 

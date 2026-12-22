@@ -16,8 +16,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.domain.model.DayMark
+import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
 import io.github.hespius.onsite.ui.component.OnsitePreview
 import io.github.hespius.onsite.ui.component.OnsitePreviews
@@ -47,7 +49,12 @@ fun DaySheet(
     Column(modifier.testTag("day_sheet").padding(bottom = OnsiteSpacing.xl)) {
         ListItem(
             headlineContent = { Text(sheet.date.formatMedium(), style = MaterialTheme.typography.titleLarge) },
-            supportingContent = { Text(stringResource(sheet.mark.statusRes())) },
+            supportingContent = {
+                Column {
+                    sheet.holiday?.let { Text(stringResource(it.nameRes()), Modifier.testTag("day_sheet_holiday"), fontWeight = FontWeight.SemiBold) }
+                    Text(stringResource(sheet.mark.statusRes()))
+                }
+            },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.semantics { heading() },
         )
@@ -80,7 +87,17 @@ private fun SheetOption(
 @Composable
 private fun DaySheetPreview() {
     OnsitePreview {
-        DaySheet(DaySheetState(LocalDate.of(2026, 12, 3), DayMark.VACATION, canMarkVisit = true, canClear = true), onChoice = {})
+        DaySheet(
+            DaySheetState(
+                LocalDate.of(2026, 12, 3),
+                DayMark.VACATION,
+                canMarkVisit = true,
+                canClear = true,
+                holiday = NationalHoliday.CHRISTMAS,
+            ),
+            onChoice = {
+            },
+        )
     }
 }
 

@@ -5,12 +5,15 @@ import app.cash.turbine.test
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.port.input.CheckDetection
+import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeCheckDetection
 import io.github.hespius.onsite.ui.fake.FakeConfigureOffice
 import io.github.hespius.onsite.ui.fake.FakeManageGoalRules
+import io.github.hespius.onsite.ui.fake.FakeManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeManagePreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,13 +26,17 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 
 /**
@@ -40,6 +47,11 @@ import java.time.ZoneId
  *  - `class SettingsViewModel(configureOffice: ConfigureOffice, manageGoalRules: ManageGoalRules,
  *    managePreferences: ManagePreferences, checkDetection: CheckDetection, clock: Clock) : ViewModel()`
  *    with `val state: StateFlow<SettingsUiState>` and `fun check()` (launches CheckDetection.check()).
+ *  - T5: constructor gains `manageHolidays: ManageHolidays` (after managePreferences, before checkDetection).
+ *    `SettingsUiState.holidaysEnabled: Boolean = true` (stored value; true until the flow emits).
+ *    `fun setHolidaysEnabled(enabled: Boolean): Job` launches ManageHolidays.setEnabled in viewModelScope and
+ *    swallows a failure like AppearanceViewModel.save does: state keeps the stored value, no crash;
+ *    CancellationException is rethrown.
  *  - The VM never calls ConfigureOffice.restoreMonitoring(): CheckDetectionService (domain) already
  *    re-registers the geofence when canDetect becomes true, so the UI must not do it twice.
  */
@@ -56,6 +68,7 @@ class SettingsViewModelTest {
     private val goals = FakeManageGoalRules()
     private val prefs = FakeManagePreferences()
     private val detection = FakeCheckDetection()
+    private val holidays = FakeManageHolidays()
 
     @Before
     fun setUp() {
@@ -65,7 +78,7 @@ class SettingsViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = SettingsViewModel(offices, goals, prefs, detection, clock)
+    private fun viewModel(holidayPort: ManageHolidays = holidays) = SettingsViewModel(offices, goals, prefs, holidayPort, detection, clock)
 
     private suspend fun ReceiveTurbine<SettingsUiState>.awaitMatching(predicate: (SettingsUiState) -> Boolean): SettingsUiState {
         while (true) {
@@ -138,12 +151,104 @@ class SettingsViewModelTest {
             prefs.preferences.value = stored
             val silent = SettingsSilentCheckDetection()
 
-            SettingsViewModel(offices, goals, prefs, silent, clock).state.test {
+            SettingsViewModel(offices, goals, prefs, holidays, silent, clock).state.test {
                 val loaded = awaitMatching { it.office != null && it.goal != null && it.preferences == stored }
 
                 assertEquals(office, loaded.office)
                 assertEquals(second, loaded.goal)
                 assertNull(loaded.health)
+            }
+        }
+
+    @Test
+    fun holidaysAreOnByDefault() =
+        runTest {
+            viewModel().state.test {
+                assertTrue(awaitItem().holidaysEnabled)
+            }
+        }
+
+    @Test
+    fun exposesTheStoredHolidaysSetting() =
+        runTest {
+            holidays.enabled.value = false
+
+            viewModel().state.test {
+                assertFalse(awaitMatching { !it.holidaysEnabled }.holidaysEnabled)
+            }
+        }
+
+    @Test
+    fun turningHolidaysOffWritesOnceAndTheStateFollows() =
+        runTest {
+            val vm = viewModel()
+            vm.state.test {
+                awaitItem()
+
+                vm.setHolidaysEnabled(false).join()
+
+                assertEquals(listOf(false), holidays.setEnabledCalls)
+                assertFalse(awaitMatching { !it.holidaysEnabled }.holidaysEnabled)
+            }
+        }
+
+    @Test
+    fun turningHolidaysBackOnWritesTrue() =
+        runTest {
+            holidays.enabled.value = false
+            val vm = viewModel()
+            vm.state.test {
+                awaitMatching { !it.holidaysEnabled }
+
+                vm.setHolidaysEnabled(true).join()
+
+                assertEquals(listOf(true), holidays.setEnabledCalls)
+                assertTrue(awaitMatching { it.holidaysEnabled }.holidaysEnabled)
+            }
+        }
+
+    @Test
+    fun otherFieldsStillLoadWhileTheHolidaySettingHasNotEmittedYet() =
+        runTest {
+            offices.office.value = office
+
+            viewModel(StubManageHolidays(neverEmits = true)).state.test {
+                val loaded = awaitMatching { it.office != null }
+
+                assertEquals(office, loaded.office)
+                assertTrue(loaded.holidaysEnabled)
+            }
+        }
+
+    @Test
+    fun aFailingSaveDoesNotCrashAndKeepsTheStoredValue() =
+        runTest {
+            val failing = StubManageHolidays(failSave = true)
+            val vm = viewModel(failing)
+            vm.state.test {
+                awaitItem()
+
+                vm.setHolidaysEnabled(false).join()
+
+                assertEquals(1, failing.saveCalls)
+                assertTrue(vm.state.value.holidaysEnabled)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun canSaveAgainAfterAFailedSave() =
+        runTest {
+            val failing = StubManageHolidays(failSave = true)
+            val vm = viewModel(failing)
+            vm.state.test {
+                awaitItem()
+
+                vm.setHolidaysEnabled(false).join()
+                vm.setHolidaysEnabled(false).join()
+
+                assertEquals(2, failing.saveCalls)
+                cancelAndIgnoreRemainingEvents()
             }
         }
 
@@ -179,4 +284,21 @@ private class SettingsSilentCheckDetection : CheckDetection {
     override suspend fun check() = Unit
 
     override fun observe(): Flow<DetectionHealth> = flow { awaitCancellation() }
+}
+
+/** Holiday port that reports on (or never emits) and whose write can fail with an [IOException]. */
+private class StubManageHolidays(
+    private val neverEmits: Boolean = false,
+    private val failSave: Boolean = false,
+) : ManageHolidays {
+    var saveCalls = 0
+
+    override fun enabled(): Flow<Boolean> = if (neverEmits) flow { awaitCancellation() } else flow { emit(true) }
+
+    override fun month(month: YearMonth): Flow<List<Holiday>> = flow { emit(emptyList()) }
+
+    override suspend fun setEnabled(enabled: Boolean) {
+        saveCalls++
+        if (failSave) throw IOException("disk full")
+    }
 }

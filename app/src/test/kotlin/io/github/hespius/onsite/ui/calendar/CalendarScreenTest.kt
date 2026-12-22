@@ -5,17 +5,22 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import io.github.hespius.onsite.domain.model.DayMark
+import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
+import io.github.hespius.onsite.ui.formatMedium
 import io.github.hespius.onsite.ui.theme.OnsiteTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +49,12 @@ import java.time.YearMonth
  * "day_sheet" with options "sheet_option_visit", "sheet_option_not_attended", "sheet_option_vacation",
  * "sheet_option_absence", "sheet_option_clear"; "vacation_range_dialog" (on the dialog content).
  * Calendar needs a wide viewport: 7 x 46dp cells.
+ *
+ * Holidays (T4): CalendarUiState.holidays: Map<LocalDate, NationalHoliday> (default empty); DaySheetState.holiday: NationalHoliday? = null.
+ * Card "holidays_card" (only when holidays is non-empty) with the title "Holidays this month" / "Feriados do mês" and one row per
+ * holiday tagged "holiday_<yyyy-MM-dd>" (merged semantics, text holds the localized name and date.formatMedium()).
+ * A holiday cell's stateDescription holds the holiday name instead of "Nothing recorded" and always the mark status when there is one.
+ * Sheet: text node tagged "day_sheet_holiday" with the holiday name, only when sheet.holiday != null.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
@@ -69,8 +80,11 @@ class CalendarScreenTest {
         counts: MarkCounts = MarkCounts(detected = 4, manual = 1, dayOff = 1, vacation = 3),
         sheet: DaySheetState? = null,
         vacationDialogOpen: Boolean = false,
+        month: YearMonth = december,
+        holidays: Map<LocalDate, NationalHoliday> = emptyMap(),
     ) = CalendarUiState(
-        month = december,
+        month = month,
+        holidays = holidays,
         today = today,
         marks = marks,
         visits = visits,
@@ -274,5 +288,229 @@ class CalendarScreenTest {
         composeRule.onNodeWithTag("sheet_option_absence").performClick()
 
         assertEquals(listOf(Choice.ATTENDED, Choice.NOT_ATTENDED, Choice.VACATION, Choice.ABSENCE), chosen)
+    }
+
+    private val christmas = d(25)
+    private val christmasState get() = state(holidays = mapOf(christmas to NationalHoliday.CHRISTMAS))
+
+    private fun showHolidayCard(state: CalendarUiState) {
+        show(state)
+        composeRule.onNodeWithTag("holidays_card", useUnmergedTree = true).performScrollTo()
+    }
+
+    @Test
+    fun holidaysCardListsChristmasWithItsDateInEnglish() {
+        showHolidayCard(christmasState)
+
+        composeRule.onNodeWithTag("holidays_card", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("holidays_card", useUnmergedTree = true).assertTextContains("Holidays this month", substring = true)
+        val row = composeRule.onNodeWithTag("holiday_2026-12-25", useUnmergedTree = true)
+        row.assertTextContains("Christmas", substring = true)
+        row.assertTextContains(christmas.formatMedium(), substring = true)
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR-w411dp-h891dp")
+    fun holidaysCardListsNatalWithItsDateInPortuguese() {
+        showHolidayCard(christmasState)
+
+        composeRule.onNodeWithTag("holidays_card", useUnmergedTree = true).assertTextContains("Feriados do mês", substring = true)
+        val row = composeRule.onNodeWithTag("holiday_2026-12-25", useUnmergedTree = true)
+        row.assertTextContains("Natal", substring = true)
+        row.assertTextContains(christmas.formatMedium(), substring = true)
+    }
+
+    @Test
+    fun monthWithoutHolidaysShowsNoHolidaysCard() {
+        show(state(month = YearMonth.of(2026, 8), marks = emptyMap(), counts = MarkCounts(), visits = 0))
+
+        composeRule.onNodeWithTag("holidays_card", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    private val allNames =
+        mapOf(
+            NationalHoliday.NEW_YEAR to ("New Year's Day" to "Confraternização Universal"),
+            NationalHoliday.GOOD_FRIDAY to ("Good Friday" to "Sexta-feira Santa"),
+            NationalHoliday.TIRADENTES to ("Tiradentes Day" to "Tiradentes"),
+            NationalHoliday.LABOUR_DAY to ("Labour Day" to "Dia do Trabalho"),
+            NationalHoliday.INDEPENDENCE_DAY to ("Independence Day" to "Independência do Brasil"),
+            NationalHoliday.OUR_LADY_APARECIDA to ("Our Lady of Aparecida" to "Nossa Senhora Aparecida"),
+            NationalHoliday.ALL_SOULS to ("All Souls' Day" to "Finados"),
+            NationalHoliday.REPUBLIC_DAY to ("Republic Day" to "Proclamação da República"),
+            NationalHoliday.BLACK_AWARENESS_DAY to ("Black Awareness Day" to "Consciência Negra"),
+            NationalHoliday.CHRISTMAS to ("Christmas" to "Natal"),
+        )
+
+    private fun allHolidays() = allNames.keys.withIndex().associate { (i, name) -> d(i + 1) to name }
+
+    private fun assertAllNames(pick: (Pair<String, String>) -> String) {
+        show(state(holidays = allHolidays()))
+        allHolidays().forEach { (date, name) ->
+            composeRule
+                .onNodeWithTag("holiday_$date", useUnmergedTree = true)
+                .performScrollTo()
+                .assertTextContains(pick(allNames.getValue(name)), substring = true)
+        }
+    }
+
+    @Test
+    fun everyHolidayHasItsEnglishName() = assertAllNames { it.first }
+
+    @Test
+    @Config(qualifiers = "pt-rBR-w411dp-h891dp")
+    fun everyHolidayHasItsPortugueseName() = assertAllNames { it.second }
+
+    @Test
+    fun unmarkedHolidayCellAnnouncesTheHolidayInsteadOfNothingRecorded() {
+        show(christmasState)
+
+        val text = description("day_2026-12-25").orEmpty()
+        assertTrue("was '$text'", text.contains("Christmas"))
+        assertFalse("was '$text'", text.contains("Nothing recorded"))
+    }
+
+    @Test
+    fun unmarkedHolidayCellDiffersFromPlainDayOffAndWeekendCells() {
+        show(christmasState)
+
+        val styles =
+            mapOf(
+                "holiday" to description("day_2026-12-25"),
+                "plain" to description("day_2026-12-09"),
+                "dayOff" to description("day_2026-12-04"),
+                "weekend" to description("day_2026-12-12"),
+            )
+        assertEquals("styles must differ: $styles", styles.size, styles.values.toSet().size)
+    }
+
+    @Test
+    fun holidayWithAVisitAnnouncesBothTheHolidayAndTheVisit() {
+        val detected = state(marks = mapOf(christmas to DayMark.ATTENDED_AUTOMATIC), holidays = christmasState.holidays)
+        show(detected)
+
+        val text = description("day_2026-12-25").orEmpty()
+        assertTrue("was '$text'", text.contains("Christmas") && text.contains("Detected automatically"))
+    }
+
+    @Test
+    fun holidayWithAManualVisitAnnouncesBothTheHolidayAndTheVisit() {
+        show(state(marks = mapOf(christmas to DayMark.ATTENDED_MANUAL), holidays = christmasState.holidays))
+
+        val text = description("day_2026-12-25").orEmpty()
+        assertTrue("was '$text'", text.contains("Christmas") && text.contains("Added by hand"))
+    }
+
+    @Test
+    fun holidayWithAManualMarkStillAnnouncesTheHolidayAndTheMark() {
+        show(state(marks = mapOf(christmas to DayMark.VACATION), holidays = christmasState.holidays))
+
+        val text = description("day_2026-12-25").orEmpty()
+        assertTrue("was '$text'", text.contains("Christmas") && text.contains("Vacation"))
+    }
+
+    @Test
+    fun holidayWithAVisitStillDiffersFromTheSameVisitOnAnOrdinaryDay() {
+        show(
+            state(
+                marks = mapOf(christmas to DayMark.ATTENDED_AUTOMATIC, d(1) to DayMark.ATTENDED_AUTOMATIC),
+                holidays = christmasState.holidays,
+            ),
+        )
+
+        assertTrue(description("day_2026-12-25") != description("day_2026-12-01"))
+    }
+
+    @Test
+    fun holidayOnAWeekendIsAnnounced() {
+        val sunday = LocalDate.of(2026, 11, 15)
+        show(state(month = YearMonth.of(2026, 11), marks = emptyMap(), holidays = mapOf(sunday to NationalHoliday.REPUBLIC_DAY)))
+
+        val text = description("day_2026-11-15").orEmpty()
+        assertTrue("was '$text'", text.contains("Republic Day"))
+        assertTrue(text != description("day_2026-11-14"))
+    }
+
+    @Test
+    fun withoutHolidaysNothingAboutHolidaysAppears() {
+        show(state(marks = emptyMap()))
+
+        composeRule.onNodeWithTag("holidays_card", useUnmergedTree = true).assertDoesNotExist()
+        val text = description("day_2026-12-25").orEmpty()
+        assertTrue("was '$text'", text.contains("Nothing recorded") && !text.contains("Christmas"))
+    }
+
+    @Test
+    fun daySheetOfAHolidayShowsItsNameAndKeepsEveryEditOption() {
+        showSheet(DaySheetState(d(25), mark = null, canMarkVisit = true, canClear = false, holiday = NationalHoliday.CHRISTMAS))
+
+        composeRule.onNodeWithTag("day_sheet_holiday", useUnmergedTree = true).assertTextContains("Christmas", substring = true)
+        listOf("visit", "not_attended", "vacation", "absence").forEach {
+            composeRule.onNodeWithTag("sheet_option_$it").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun daySheetOfABareHolidayOffersNoClear() {
+        showSheet(DaySheetState(d(25), mark = null, canMarkVisit = true, canClear = false, holiday = NationalHoliday.CHRISTMAS))
+
+        composeRule.onNodeWithTag("sheet_option_clear").assertDoesNotExist()
+    }
+
+    @Test
+    fun daySheetOfAHolidayWithAManualMarkOffersClear() {
+        showSheet(DaySheetState(d(25), mark = DayMark.ATTENDED_MANUAL, canMarkVisit = true, canClear = true, holiday = NationalHoliday.CHRISTMAS))
+
+        composeRule.onNodeWithTag("sheet_option_clear").assertIsDisplayed()
+        composeRule.onNodeWithTag("day_sheet_holiday", useUnmergedTree = true).assertTextContains("Christmas", substring = true)
+    }
+
+    @Test
+    fun daySheetWithoutAHolidayShowsNoHolidayName() {
+        showSheet(DaySheetState(d(9), mark = null, canMarkVisit = true, canClear = false))
+
+        composeRule.onNodeWithTag("day_sheet_holiday", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun absenceOptionReadsDayOffOrLocalHolidayInEnglish() {
+        showSheet(DaySheetState(d(9), mark = null, canMarkVisit = true, canClear = false))
+
+        composeRule.onNodeWithTag("sheet_option_absence").assertTextContains("Day off / local holiday")
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR-w411dp-h891dp")
+    fun absenceOptionReadsFolgaOuFeriadoLocalInPortuguese() {
+        showSheet(DaySheetState(d(9), mark = null, canMarkVisit = true, canClear = false))
+
+        composeRule.onNodeWithTag("sheet_option_absence").assertTextContains("Folga / feriado local")
+    }
+
+    @Test
+    fun unmarkedHolidayDrawsItsDot() {
+        show(christmasState)
+
+        composeRule.onNodeWithTag("holiday_dot_2026-12-25", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun holidayWithAVisitDrawsItsDot() {
+        show(state(marks = mapOf(christmas to DayMark.ATTENDED_AUTOMATIC), holidays = christmasState.holidays))
+
+        composeRule.onNodeWithTag("holiday_dot_2026-12-25", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun ordinaryDayDrawsNoHolidayDot() {
+        show(christmasState)
+
+        composeRule.onNodeWithTag("holiday_dot_2026-12-09", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutHolidaysNoDotIsDrawn() {
+        show(state(marks = emptyMap()))
+
+        composeRule.onNodeWithTag("holiday_dot_2026-12-25", useUnmergedTree = true).assertDoesNotExist()
     }
 }

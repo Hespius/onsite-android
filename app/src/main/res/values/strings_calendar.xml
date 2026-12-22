@@ -10,7 +10,7 @@
     <string name="day_attended">I went to the office</string>
     <string name="day_not_attended">I did not go</string>
     <string name="day_vacation">Vacation</string>
-    <string name="day_absence">Day off / holiday</string>
+    <string name="day_absence">Day off / local holiday</string>
     <string name="day_clear">Clear</string>
     <string name="day_status_auto">Detected automatically</string>
     <string name="day_status_manual">Added by hand</string>
@@ -30,4 +30,16 @@
         <item quantity="other">%1$d visits</item>
     </plurals>
     <string name="day_edit_action">Edit %1$s</string>
+    <string name="holiday_new_year">New Year\'s Day</string>
+    <string name="holiday_good_friday">Good Friday</string>
+    <string name="holiday_tiradentes">Tiradentes Day</string>
+    <string name="holiday_labour_day">Labour Day</string>
+    <string name="holiday_independence_day">Independence Day</string>
+    <string name="holiday_our_lady_aparecida">Our Lady of Aparecida</string>
+    <string name="holiday_all_souls">All Souls\' Day</string>
+    <string name="holiday_republic_day">Republic Day</string>
+    <string name="holiday_black_awareness_day">Black Awareness Day</string>
+    <string name="holiday_christmas">Christmas</string>
+    <string name="calendar_holidays_title">Holidays this month</string>
+    <string name="calendar_legend_holiday">National holiday</string>
 </resources>
