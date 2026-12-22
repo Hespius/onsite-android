@@ -5,6 +5,7 @@ import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.policy.DailyPresencePolicy
 import io.github.hespius.onsite.domain.service.ProgressService
+import io.github.hespius.onsite.domain.usecase.ApplyPlanService
 import io.github.hespius.onsite.domain.usecase.CheckDetectionService
 import io.github.hespius.onsite.domain.usecase.ManageAppearanceService
 import io.github.hespius.onsite.domain.usecase.ManageHolidaysService
@@ -36,10 +37,11 @@ class TestEnvironment(
     val plans = InMemoryPlanSource()
     val presencePolicy = DailyPresencePolicy()
 
-    val manageAppearance = ManageAppearanceService(appearances, appearancePublisher)
+    val manageAppearance = ManageAppearanceService(appearances, appearancePublisher, plans)
     val checkDetection = CheckDetectionService(probe, detectionState, detectionPublisher, detectionAlerter, office, geofence)
     val progress = ProgressService(days, rules, holidaySettings, plans, publisher, clock)
     val manageHolidays = ManageHolidaysService(holidaySettings, progress)
+    val applyPlan = ApplyPlanService(plans, progress, manageAppearance)
 
     suspend fun eightPerMonth() = rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 8, cadence = Cadence.MONTHLY))
 }

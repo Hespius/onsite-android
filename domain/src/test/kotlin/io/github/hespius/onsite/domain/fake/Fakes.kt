@@ -26,6 +26,7 @@ import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
 import io.github.hespius.onsite.domain.port.output.ProgressPublisher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -176,8 +177,10 @@ class RecordingNotifier : Notifier {
 
 class RecordingProgressPublisher : ProgressPublisher {
     val published = mutableListOf<ProgressSnapshot>()
+    var failWith: Throwable? = null
 
     override suspend fun publish(snapshot: ProgressSnapshot) {
+        failWith?.let { throw it }
         published += snapshot
     }
 }
@@ -213,8 +216,10 @@ class InMemoryAppearanceRepository(
 
 class RecordingAppearancePublisher : AppearancePublisher {
     val published = mutableListOf<Appearance>()
+    var failWith: Throwable? = null
 
     override suspend fun publish(appearance: Appearance) {
+        failWith?.let { throw it }
         published += appearance
     }
 }
@@ -305,4 +310,24 @@ class InMemoryPlanSource(
             failWith?.let { throw it }
             emitAll(state)
         }
+}
+
+/**
+ * A plan source that, unlike [InMemoryPlanSource], delivers every value it is given, equal to the last or not.
+ * It replays the last value to a new collector, so it also works with `first()`. Starts on [initial].
+ */
+class RepeatingPlanSource(
+    initial: Plan = Plan.PRO,
+) : PlanSource {
+    private val state = MutableSharedFlow<Plan>(replay = 1, extraBufferCapacity = 64)
+
+    init {
+        state.tryEmit(initial)
+    }
+
+    fun emit(plan: Plan) {
+        check(state.tryEmit(plan))
+    }
+
+    override fun observe(): Flow<Plan> = state
 }

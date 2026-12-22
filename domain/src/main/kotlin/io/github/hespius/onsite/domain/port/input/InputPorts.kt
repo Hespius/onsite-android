@@ -112,6 +112,11 @@ interface ManageAppearance {
     suspend fun save(appearance: Appearance)
 }
 
+/** Keeps what depends on the plan, the published progress and appearance, in step with it. Runs until cancelled. */
+interface ApplyPlan {
+    suspend fun run()
+}
+
 interface CheckDetection {
     suspend fun check()
 
