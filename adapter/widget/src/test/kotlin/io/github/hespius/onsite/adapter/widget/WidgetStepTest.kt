@@ -34,6 +34,8 @@ import java.time.LocalDate
  *    helpers it is fed with, `ofTargetSize(step): TextUnit`, `squarePadding(step): Dp`, `largePadding(step): Dp` and
  *    `largeBodyWidth(step, withWeek: Boolean): Float`, all internal in WidgetLayouts.kt.
  *  - `WidgetTexts.previousPeriods: List<String>` (replaces `previous`) and `WidgetTexts.lastVisitShort: String?`.
+ *  - `fun squareCount(step: WidgetStep): TextUnit` (WidgetLayouts.kt, task M3): the Square's base count, 34, 52, 64 and
+ *    80 sp at Compact, Medium, Regular and Tall. `metricsFor(step).count` stays 34, 44, 56 and 68 for the Large layout.
  *  - `WidgetSizes.SquareMedium` (130x160), `SquareTall` (130x300), `LargeMedium` (276x160), `LargeTall` (276x300),
  *    all in `WidgetSizes.layouts` / `all`; `Square` (130x220) and `Large` (276x220) are the regular step.
  */
@@ -280,21 +282,6 @@ class WidgetStepTest {
         }
     }
 
-    /** The 2x2 is the same body as the Large left half, so the arithmetic is the same at the Square heights. */
-    @Test
-    fun theSquareContentOfEachStepFitsItsDeclaredHeightWithTheSecondaryLineAtEveryStepIncludingCompact() {
-        mapOf(
-            WidgetStep.Compact to 117f,
-            WidgetStep.Medium to 160f,
-            WidgetStep.Regular to 220f,
-            WidgetStep.Tall to 300f,
-        ).forEach { (step, height) ->
-            val m = metricsFor(step)
-            val secondary = line(m.small.value)
-            (stateBodyHeight(step) + secondary) shouldBeLessThanOrEqualTo height
-        }
-    }
-
     // --- weekday labels ---
 
     @Test
@@ -310,6 +297,23 @@ class WidgetStepTest {
         }
     }
 
+    // --- M3: the Square's own count ---
+
+    @Test
+    fun theSquareCountIsThirtyFourFiftyTwoSixtyFourAndEightySpAtCompactMediumRegularAndTall() {
+        steps.map { squareCount(it).value } shouldBe listOf(34f, 52f, 64f, 80f)
+    }
+
+    @Test
+    fun theLargeMetricsKeepTheirCounts() {
+        steps.map { metricsFor(it).count.value } shouldBe listOf(34f, 44f, 56f, 68f)
+    }
+
+    @Test
+    fun theSquareCountNeverShrinksAsTheStepGrows() {
+        steps.map { squareCount(it).value }.zipWithNext().forEach { (a, b) -> b shouldBeGreaterThanOrEqual a }
+    }
+
     // --- the fitted count never shrinks as the step grows ---
 
     private data class Body(
@@ -317,11 +321,8 @@ class WidgetStepTest {
         val width: (WidgetStep) -> Float,
     )
 
-    private val bodies =
-        listOf(
-            Body("Square") { 130f - 2 * squarePadding(it).value },
-            Body("Large with week") { largeBodyWidth(it, withWeek = true) },
-        )
+    // The Square no longer uses fittedCount: WidgetTightSquareTest checks the sizes it draws.
+    private val bodies = listOf(Body("Large with week") { largeBodyWidth(it, withWeek = true) })
 
     private fun fittedSizes(
         body: Body,

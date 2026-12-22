@@ -2,17 +2,8 @@ package io.github.hespius.onsite.adapter.widget
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.os.Bundle
-import android.view.View
-import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.compose.ui.unit.DpSize
-import androidx.glance.GlanceId
-import androidx.glance.appwidget.AppWidgetId
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.compose
-import androidx.glance.appwidget.provideContent
 import androidx.glance.testing.GlanceNodeMatcher
 import androidx.glance.testing.unit.MappedNode
 import androidx.test.core.app.ApplicationProvider
@@ -20,7 +11,6 @@ import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayVisit
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,8 +34,18 @@ import kotlin.math.abs
 class WidgetSegmentBarRenderTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
+    /** The two colors of the bar: [filled] for the visits made and [empty] for the rest. */
+    private class BarColors(
+        val filled: Int,
+        val empty: Int,
+    )
+
     private val accent = 0xFFB8F28B.toInt()
     private val track = 0xFF2A3330.toInt()
+    private val normal = BarColors(filled = accent, empty = track)
+
+    /** The met palette: the background is the accent, the bar is drawn in the on-accent color (0xFF0E1211) over it. */
+    private val met = BarColors(filled = 0xFF0E1211.toInt(), empty = track)
 
     private fun state(
         attended: Int,
@@ -79,34 +79,12 @@ class WidgetSegmentBarRenderTest {
         val row: Int,
     )
 
-    private class TestWidget(
-        private val state: WidgetState,
-    ) : GlanceAppWidget() {
-        override val sizeMode: SizeMode = SizeMode.Exact
-
-        override suspend fun provideGlance(
-            context: Context,
-            id: GlanceId,
-        ) = provideContent { WidgetContent(state) }
-    }
-
-    /** Composes, translates, applies, lays out and paints [state] in a box of [size]; returns the bitmap and the density. */
+    /** Composes, translates, applies, lays out and paints [state] in a box of [size]; see [io.github.hespius.onsite.adapter.widget.paint]. */
     private fun paint(
         state: WidgetState,
         size: DpSize,
-    ): Pair<Bitmap, Float> {
-        val density = context.resources.displayMetrics.density
-        val views =
-            runBlocking { TestWidget(state).compose(context, AppWidgetId(1), Bundle.EMPTY, size) }
-        val root = views.apply(context, FrameLayout(context))
-        val width = (size.width.value * density).toInt()
-        val height = (size.height.value * density).toInt()
-        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
-        root.layout(0, 0, width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        root.draw(Canvas(bitmap))
-        return bitmap to density
-    }
+        fontScale: Float = 1f,
+    ): PaintedWidget = paint(context, state, size, fontScale)
 
     private fun near(
         pixel: Int,
@@ -114,19 +92,20 @@ class WidgetSegmentBarRenderTest {
     ): Boolean =
         listOf(16, 8, 0).all { shift -> abs(((pixel shr shift) and 0xFF) - ((color shr shift) and 0xFF)) <= TOLERANCE }
 
-    /** Runs of accent or track pixels at least [MIN_BLOCK_PX] wide on one row. */
+    /** Runs of filled or empty pixels at least [MIN_BLOCK_PX] wide on one row. */
     private fun blocksIn(
         bitmap: Bitmap,
         y: Int,
+        colors: BarColors = normal,
     ): List<Block> {
         val blocks = mutableListOf<Block>()
         var x = 0
         while (x < bitmap.width) {
             val pixel = bitmap.getPixel(x, y)
-            val isAccent = near(pixel, accent)
-            if (isAccent || near(pixel, track)) {
+            val isAccent = near(pixel, colors.filled)
+            if (isAccent || near(pixel, colors.empty)) {
                 var end = x
-                while (end < bitmap.width && near(bitmap.getPixel(end, y), if (isAccent) accent else track)) end++
+                while (end < bitmap.width && near(bitmap.getPixel(end, y), if (isAccent) colors.filled else colors.empty)) end++
                 if (end - x >= MIN_BLOCK_PX) blocks += Block(x, end - x, isAccent)
                 x = end
             } else {
@@ -171,8 +150,9 @@ class WidgetSegmentBarRenderTest {
     private fun findBar(
         bitmap: Bitmap,
         density: Float,
+        colors: BarColors = normal,
     ): Bar? {
-        val rows = (0 until bitmap.height).map { barCandidate(blocksIn(bitmap, it)) }
+        val rows = (0 until bitmap.height).map { barCandidate(blocksIn(bitmap, it, colors)) }
         val minRows = (MIN_BAR_HEIGHT_DP * density).toInt()
         var best: Bar? = null
         var y = 0
@@ -193,10 +173,11 @@ class WidgetSegmentBarRenderTest {
         target: Int,
         expectedSegments: Int,
         expectedFilled: Int,
+        colors: BarColors = normal,
     ): String? {
         val (bitmap, density) = paint(state(attended, target), size)
         val label = "${size.width.value.toInt()}x${size.height.value.toInt()} $attended of $target"
-        val blocks = findBar(bitmap, density)?.blocks ?: return "$label: no bar found"
+        val blocks = findBar(bitmap, density, colors)?.blocks ?: return "$label: no bar found"
         val found = "${blocks.size} blocks, ${blocks.count { it.filled }} filled"
         if (blocks.size != expectedSegments || blocks.map { it.filled } != List(expectedSegments) { it < expectedFilled }) {
             return "$label: $found, expected $expectedSegments blocks, $expectedFilled filled"
@@ -290,8 +271,9 @@ class WidgetSegmentBarRenderTest {
         target: Int,
         expectedSegments: Int = target,
         expectedFilled: Int = attended * expectedSegments / target,
+        colors: BarColors = normal,
     ) {
-        val problems = sizes.mapNotNull { problemWith(it, attended, target, expectedSegments, expectedFilled) }
+        val problems = sizes.mapNotNull { problemWith(it, attended, target, expectedSegments, expectedFilled, colors) }
         problems shouldBe emptyList()
     }
 
@@ -359,7 +341,7 @@ class WidgetSegmentBarRenderTest {
         checkTiny(barSizes.map { it.second }, attended = 0, target = 1)
     }
 
-    // --- the finder itself (a met goal is not used: the whole widget turns accent, so there is no bar colour to tell apart) ---
+    // --- the finder itself ---
 
     @Test
     fun theFinderSeesNoBarWhenThereIsNoGoalInAnyLayout() {
@@ -369,6 +351,170 @@ class WidgetSegmentBarRenderTest {
                 findBar(bitmap, density)?.let { "${size.width.value.toInt()}x${size.height.value.toInt()}: ${it.blocks.size} blocks" }
             }
         found shouldBe emptyList()
+    }
+
+    // --- M3: the Square (2x2) keeps its bar when the goal is met, and has a bigger count ---
+
+    @Test
+    fun eightOfEightDrawsAFullBarOfEightBlocksInTheSquareAtEveryStep() {
+        check(squareSteps.map { it.second }, attended = 8, target = 8, colors = met)
+    }
+
+    @Test
+    fun nineOfEightDrawsAFullBarOfEightBlocksInTheSquareAtEveryStep() {
+        check(squareSteps.map { it.second }, attended = 9, target = 8, expectedFilled = 8, colors = met)
+    }
+
+    @Test
+    fun theLargeLayoutAtTheCompactStepStillHasNoBarWhenTheGoalIsMet() {
+        val found =
+            listOf(8, 9).mapNotNull { attended ->
+                val (bitmap, density) = paint(state(attended, 8), WidgetSizes.LargeCompact)
+                findBar(bitmap, density, met)?.let { "$attended of 8: ${it.blocks.size} blocks" }
+            }
+        found shouldBe emptyList()
+    }
+
+    /** The count is drawn at the Square's own size: 34, 52, 64 and 80 sp, as the user's font scale is 1. */
+    @Test
+    fun theSquareCountIsDrawnAtItsBaseSizeAtEveryStepWithoutFontScaling() {
+        val drawn =
+            squareSteps.associate { (step, size) ->
+                val painted = paint(state(5, 8), size)
+                step to textView(painted, "5").textSize / painted.density
+            }
+        drawn shouldBe mapOf(WidgetStep.Compact to 34f, WidgetStep.Medium to 52f, WidgetStep.Regular to 64f, WidgetStep.Tall to 80f)
+    }
+
+    @Test
+    fun aMetSquareDrawsItsCountAtTheSameSizeAsAnUnmetOne() {
+        val drawn =
+            squareSteps.map { (_, size) ->
+                val painted = paint(state(8, 8), size)
+                textView(painted, "8").textSize / painted.density
+            }
+        drawn shouldBe listOf(34f, 52f, 64f, 80f)
+    }
+
+    @Test
+    fun twelveOfSixteenIsNotCutInTheSquareAtEveryStepAtFontScalesOneAndOnePointThree() {
+        val problems =
+            fontScales.flatMap { scale ->
+                squareSteps.flatMap { (step, size) ->
+                    val painted = paint(state(12, 16), size, scale)
+                    listOf("12", "of 16").mapNotNull { text ->
+                        cutProblem(PlacedView(textView(painted, text), 0, 0))?.let { "$step at font scale $scale: $it" }
+                    }
+                }
+            }
+        problems shouldBe emptyList()
+    }
+
+    @Test
+    fun theCountOfTheSquareNeverShrinksFromOneStepToTheNext() {
+        val shrinking =
+            fontScales.flatMap { scale ->
+                listOf(5 to 8, 12 to 16).mapNotNull { (attended, target) ->
+                    val sizes =
+                        squareSteps.map { (_, size) ->
+                            val painted = paint(state(attended, target), size, scale)
+                            textView(painted, attended.toString()).textSize
+                        }
+                    "$attended of $target at font scale $scale: $sizes px".takeIf { sizes.zipWithNext().any { (a, b) -> b < a } }
+                }
+            }
+        shrinking shouldBe emptyList()
+    }
+
+    @Test
+    fun theTitleCountBarAndFooterFitTheMediumSquareAtFontScaleOnePointThree() {
+        val size = WidgetSizes.SquareMedium
+        val painted = paint(state(12, 16), size, 1.3f)
+        val views = contentViews(painted.root)
+        val texts = views.mapNotNull { it.text }
+        texts.containsAll(listOf("December", "12", "of 16", "4 to go", "Last: Dec 16")) shouldBe true
+        views.any { it.view is android.widget.ImageView && it.view.width > 60 * painted.density } shouldBe true
+        fitProblems("130x160 at 1.3", painted, size) shouldBe emptyList()
+    }
+
+    @Test
+    fun everythingFitsTheSquareAtEveryStepFromMediumUpAtFontScalesOneAndOnePointThree() {
+        val problems =
+            fontScales.flatMap { scale ->
+                squareSteps.drop(1).flatMap { (step, size) ->
+                    listOf(state(5, 8), state(12, 16)).flatMap {
+                        fitProblems("$step at font scale $scale", paint(it, size, scale), size)
+                    }
+                }
+            }
+        problems shouldBe emptyList()
+    }
+
+    @Test
+    fun theMetSquareWithItsBarFitsAtFontScaleOnePointThreeToo() {
+        val problems =
+            squareSteps.drop(1).flatMap { (step, size) ->
+                fitProblems("met $step at font scale 1.3", paint(state(8, 8), size, 1.3f), size)
+            }
+        problems shouldBe emptyList()
+    }
+
+    private val fromMedium = squareSteps.drop(1)
+
+    private fun fitProblemsFromMedium(
+        label: String,
+        state: WidgetState,
+        scales: List<Float> = fontScales,
+    ): List<String> =
+        scales.flatMap { scale ->
+            fromMedium.flatMap { (step, size) -> fitProblems("$label, $step at font scale $scale", paint(state, size, scale), size) }
+        }
+
+    @Test
+    fun theMetSquareIsNotCutFromMediumUpAtFontScalesOneAndOnePointThree() {
+        fitProblemsFromMedium("met", state(8, 8)) shouldBe emptyList()
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun thePortugueseSquareShowsTheTitleFooterAndLastVisitWholeFromMediumUpAtFontScaleOnePointThree() {
+        val december = state(5, 8)
+        val february = december.copy(periodStart = LocalDate.of(2027, 2, 1))
+        listOf(december to "Dezembro", february to "Fevereiro").forEach { (state, title) ->
+            val texts = contentViews(paint(state, WidgetSizes.SquareMedium, 1.3f).root).mapNotNull { it.text }
+            texts.containsAll(listOf(title, "faltam 3", "Última: 16 de dez.")) shouldBe true
+            fitProblemsFromMedium("pt $title", state, listOf(1.3f)) shouldBe emptyList()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun thePortugueseMetSquareShowsMetaBatidaWholeFromMediumUpAtFontScaleOnePointThree() {
+        val texts = contentViews(paint(state(8, 8), WidgetSizes.SquareMedium, 1.3f).root).mapNotNull { it.text }
+        texts.contains("Meta batida") shouldBe true
+        fitProblemsFromMedium("pt met", state(8, 8), listOf(1.3f)) shouldBe emptyList()
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun thePortugueseTwelveOfSixteenFitsFromMediumUpAtFontScaleOnePointThree() {
+        fitProblemsFromMedium("pt 12 de 16", state(12, 16), listOf(1.3f)) shouldBe emptyList()
+    }
+
+    // --- the ring, wide and strip are not touched by the Square's changes (their existing bar tests above stay as they are) ---
+
+    @Test
+    fun theRingWideAndStripKeepTheirCountSizes() {
+        fun sizeOf(
+            size: DpSize,
+            text: String,
+        ): Float {
+            val painted = paint(state(5, 8), size)
+            return textView(painted, text).textSize / painted.density
+        }
+        sizeOf(WidgetSizes.Ring, "5/8") shouldBe 13f
+        sizeOf(WidgetSizes.Wide, "5 / 8") shouldBe 24f
+        sizeOf(WidgetSizes.Strip, "5 / 8") shouldBe 28f
     }
 
     // --- generic guard ---
