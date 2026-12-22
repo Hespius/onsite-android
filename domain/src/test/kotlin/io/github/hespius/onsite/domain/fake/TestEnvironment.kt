@@ -33,11 +33,12 @@ class TestEnvironment(
     val detectionPublisher = RecordingDetectionPublisher()
     val detectionAlerter = RecordingDetectionAlerter()
     val holidaySettings = InMemoryHolidaySettingsRepository()
+    val plans = InMemoryPlanSource()
     val presencePolicy = DailyPresencePolicy()
 
     val manageAppearance = ManageAppearanceService(appearances, appearancePublisher)
     val checkDetection = CheckDetectionService(probe, detectionState, detectionPublisher, detectionAlerter, office, geofence)
-    val progress = ProgressService(days, rules, holidaySettings, publisher, clock)
+    val progress = ProgressService(days, rules, holidaySettings, plans, publisher, clock)
     val manageHolidays = ManageHolidaysService(holidaySettings, progress)
 
     suspend fun eightPerMonth() = rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 8, cadence = Cadence.MONTHLY))

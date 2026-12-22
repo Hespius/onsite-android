@@ -9,6 +9,7 @@ import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PeriodProgress
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
@@ -26,6 +27,10 @@ interface RecordOfficeTransition {
 
     /** Checks whether today (and a session left open on an earlier day) already counts as a visit. */
     suspend fun evaluate()
+}
+
+interface ObservePlan {
+    fun current(): Flow<Plan>
 }
 
 interface ObserveProgress {

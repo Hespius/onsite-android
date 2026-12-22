@@ -4,6 +4,7 @@ import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.PeriodProgress
+import io.github.hespius.onsite.domain.model.ProFeature
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.policy.BehindSchedulePolicy
 import io.github.hespius.onsite.domain.policy.ProgressCalculator
@@ -11,9 +12,11 @@ import io.github.hespius.onsite.domain.port.input.RefreshProgress
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
+import io.github.hespius.onsite.domain.port.output.PlanSource
 import io.github.hespius.onsite.domain.port.output.ProgressPublisher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.time.LocalDate
 
@@ -22,6 +25,7 @@ class ProgressService(
     private val days: DayRecordRepository,
     private val rules: GoalRuleRepository,
     private val holidaySettings: HolidaySettingsRepository,
+    private val plans: PlanSource,
     private val publisher: ProgressPublisher,
     private val clock: Clock,
     private val calculator: ProgressCalculator = ProgressCalculator(),
@@ -38,8 +42,16 @@ class ProgressService(
 
     suspend fun snapshot(): ProgressSnapshot = snapshot(today(), rules.getAll(), days.getAll(), holidaySettings.isEnabled())
 
-    /** Computes the current snapshot, pushes it to the widget and returns it. */
-    suspend fun publish(): ProgressSnapshot = snapshot().also { publisher.publish(it) }
+    /**
+     * Computes the current snapshot, pushes it to the widget and returns it. The published snapshot has an
+     * empty month unless the plan includes [ProFeature.MONTH_WIDGET]; a failing plan source publishes nothing.
+     */
+    suspend fun publish(): ProgressSnapshot {
+        val plan = plans.observe().first()
+        val full = snapshot()
+        val published = if (plan.includes(ProFeature.MONTH_WIDGET)) full else full.copy(month = emptyList())
+        return published.also { publisher.publish(it) }
+    }
 
     override suspend fun refresh() {
         publish()
