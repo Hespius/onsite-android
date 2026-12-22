@@ -11,7 +11,6 @@ import io.github.hespius.onsite.adapter.location.AndroidDetectionProbe
 import io.github.hespius.onsite.adapter.location.PlayServicesGeofenceRegistrar
 import io.github.hespius.onsite.adapter.notification.AndroidNotifier
 import io.github.hespius.onsite.adapter.persistence.PersistenceAdapter
-import io.github.hespius.onsite.adapter.plan.UnlockedPlanSource
 import io.github.hespius.onsite.adapter.widget.GlanceProgressPublisher
 import io.github.hespius.onsite.domain.policy.DailyPresencePolicy
 import io.github.hespius.onsite.domain.port.input.ApplyPlan
@@ -213,15 +212,6 @@ object HolidayModule {
         settings: HolidaySettingsRepository,
         progress: ProgressService,
     ): ManageHolidays = ManageHolidaysService(settings, progress)
-}
-
-/** Kept apart from the other modules so that the build variants can swap only the plan source. */
-@Module
-@InstallIn(SingletonComponent::class)
-object PlanSourceModule {
-    @Provides
-    @Singleton
-    fun planSource(): PlanSource = UnlockedPlanSource()
 }
 
 @Module

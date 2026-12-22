@@ -40,7 +40,15 @@ internal fun Project.configureQuality() {
     extensions.configure<DetektExtension> {
         buildUponDefaultConfig.set(true)
         config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-        source.setFrom("src/main/kotlin", "src/test/kotlin", "src/main/java", "src/test/java")
+        source.setFrom(
+            "src/main/kotlin",
+            "src/test/kotlin",
+            "src/main/java",
+            "src/test/java",
+            "src/debug/kotlin",
+            "src/release/kotlin",
+            "src/testDebug/kotlin",
+        )
     }
     tasks.withType<Detekt>().configureEach { jvmTarget.set("17") }
 }
