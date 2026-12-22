@@ -78,17 +78,6 @@ internal class WidgetTexts(
             )
         }
 
-    /** One text per finished period, newest first: "November 9/8 ✓". */
-    val previousPeriods: List<String> =
-        state.previousPeriods.map { result ->
-            val label = if (result.cadence == Cadence.MONTHLY) monthName(result.periodStart) else format(result.periodStart, "MMMd")
-            when {
-                result.target == null -> "$label ${result.attended}"
-                result.isGoalMet -> "$label ${result.attended}/${result.target} ✓"
-                else -> "$label ${result.attended}/${result.target}"
-            }
-        }
-
     /** One sentence for screen readers, whatever the size: it stands in for the visual layout. */
     val description: String =
         when {

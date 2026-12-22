@@ -6,9 +6,10 @@ import androidx.core.content.edit
 import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.ColorSource
+import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.DetectionHealth
-import io.github.hespius.onsite.domain.model.PeriodProgress
+import io.github.hespius.onsite.domain.model.MonthDay
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.model.ThemeMode
 import kotlinx.coroutines.channels.awaitClose
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * What the widget renders: a flat copy of the latest [ProgressSnapshot].
@@ -33,9 +35,10 @@ data class WidgetState(
     val lastVisit: LocalDate? = null,
     val remainingWorkdays: Int = 0,
     val lastWeek: List<DayVisit> = emptyList(),
-    val previousPeriods: List<WidgetPeriodResult> = emptyList(),
     val canDetect: Boolean = true,
     val appearance: Appearance = Appearance.DEFAULT,
+    val today: LocalDate? = null,
+    val month: List<MonthDay> = emptyList(),
 ) {
     val isGoalMet: Boolean get() = target != null && attended >= target
     val remaining: Int? get() = target?.let { (it - attended).coerceAtLeast(0) }
@@ -52,23 +55,9 @@ data class WidgetState(
                 lastVisit = snapshot.lastVisit,
                 remainingWorkdays = snapshot.remainingWorkdays,
                 lastWeek = snapshot.lastWeek,
-                previousPeriods = snapshot.previousPeriods.map(WidgetPeriodResult::from),
+                today = snapshot.today,
+                month = snapshot.month,
             )
-    }
-}
-
-/** Result of a finished period, as the large widget lists it. */
-data class WidgetPeriodResult(
-    val periodStart: LocalDate,
-    val cadence: Cadence,
-    val attended: Int,
-    val target: Int?,
-) {
-    val isGoalMet: Boolean get() = target != null && attended >= target
-
-    companion object {
-        fun from(progress: PeriodProgress) =
-            WidgetPeriodResult(progress.period.start, progress.cadence, progress.attendedDays, progress.target)
     }
 }
 
@@ -87,7 +76,10 @@ internal class WidgetStateStore(
             putString(KEY_LAST_VISIT, state.lastVisit?.toString())
             putInt(KEY_REMAINING_WORKDAYS, state.remainingWorkdays)
             putString(KEY_LAST_WEEK, state.lastWeek.joinToString(ITEM_SEPARATOR) { "${it.date}$FIELD_SEPARATOR${if (it.visited) 1 else 0}" })
-            putString(KEY_PREVIOUS, state.previousPeriods.joinToString(ITEM_SEPARATOR, transform = ::encode))
+            // An earlier version stored the finished periods here; nothing reads them any more.
+            remove(LEGACY_KEY_PREVIOUS)
+            putString(KEY_TODAY, state.today?.toString())
+            putString(KEY_MONTH_DAYS, state.month.joinToString(ITEM_SEPARATOR, transform = ::encodeDay))
         }
 
     /** Stores whether visits can be detected; the widget turns into a warning when they cannot. */
@@ -134,9 +126,10 @@ internal class WidgetStateStore(
             lastVisit = prefs.getString(KEY_LAST_VISIT, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             remainingWorkdays = prefs.getInt(KEY_REMAINING_WORKDAYS, 0),
             lastWeek = decodeList(prefs.getString(KEY_LAST_WEEK, null)) { DayVisit(LocalDate.parse(it[0]), it[1] == "1") },
-            previousPeriods = decodeList(prefs.getString(KEY_PREVIOUS, null), ::decodePeriod),
             canDetect = prefs.getBoolean(KEY_CAN_DETECT, true),
             appearance = loadAppearance(),
+            today = prefs.getString(KEY_TODAY, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            month = decodeMonth(prefs.getString(KEY_MONTH_DAYS, null)),
         )
     }
 
@@ -161,7 +154,9 @@ internal class WidgetStateStore(
         const val KEY_LAST_VISIT = "last_visit"
         const val KEY_REMAINING_WORKDAYS = "remaining_workdays"
         const val KEY_LAST_WEEK = "last_week"
-        const val KEY_PREVIOUS = "previous_periods"
+        const val LEGACY_KEY_PREVIOUS = "previous_periods"
+        const val KEY_TODAY = "today"
+        const val KEY_MONTH_DAYS = "month"
         const val KEY_CAN_DETECT = "can_detect"
         const val KEY_THEME = "theme_mode"
         const val KEY_COLOR_SOURCE = "color_source"
@@ -169,20 +164,35 @@ internal class WidgetStateStore(
         const val SOURCE_WALLPAPER = "WALLPAPER"
         const val SOURCE_SEED = "SEED"
         const val NO_TARGET = -1
+        const val DAY_FIELDS = 3
         const val ITEM_SEPARATOR = ";"
         const val FIELD_SEPARATOR = "|"
         val DEFAULT_SOURCE = Appearance.DEFAULT.colorSource
 
-        fun encode(result: WidgetPeriodResult) =
-            listOf(result.periodStart, result.cadence.name, result.attended, result.target ?: NO_TARGET).joinToString(FIELD_SEPARATOR)
+        fun encodeDay(day: MonthDay) = listOf(day.date, day.mark?.name.orEmpty(), if (day.isHoliday) 1 else 0).joinToString(FIELD_SEPARATOR)
 
-        fun decodePeriod(fields: List<String>) =
-            WidgetPeriodResult(
-                periodStart = LocalDate.parse(fields[0]),
-                cadence = Cadence.valueOf(fields[1]),
-                attended = fields[2].toInt(),
-                target = fields[3].toInt().takeIf { it != NO_TARGET },
-            )
+        fun decodeDay(fields: List<String>): MonthDay {
+            require(fields.size == DAY_FIELDS)
+            val holiday =
+                when (fields[2]) {
+                    "1" -> true
+                    "0" -> false
+                    else -> error("bad holiday flag")
+                }
+            return MonthDay(LocalDate.parse(fields[0]), fields[1].takeIf { it.isNotEmpty() }?.let { DayMark.valueOf(it) }, holiday)
+        }
+
+        /** All or nothing: a month with an unreadable item or a gap would draw wrong days, so it becomes empty. */
+        fun decodeMonth(raw: String?): List<MonthDay> {
+            val items = raw?.takeIf { it.isNotEmpty() }?.split(ITEM_SEPARATOR) ?: return emptyList()
+            val days = runCatching { items.map { decodeDay(it.split(FIELD_SEPARATOR)) } }.getOrNull() ?: return emptyList()
+            val first = days.first().date
+            val whole =
+                first.dayOfMonth == 1 &&
+                    days.size == YearMonth.from(first).lengthOfMonth() &&
+                    days.withIndex().all { (index, day) -> day.date == first.plusDays(index.toLong()) }
+            return if (whole) days else emptyList()
+        }
 
         /** Tolerant of anything unreadable: a damaged value shows as empty rather than crashing the widget. */
         fun <T> decodeList(

@@ -24,6 +24,7 @@ import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
+import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import kotlin.math.roundToInt
@@ -40,12 +41,30 @@ internal fun WText(
     bold: Boolean = false,
     align: TextAlign? = null,
     maxLines: Int = 1,
+    struck: Boolean = false,
+    underlined: Boolean = false,
 ) = Text(
     text = text,
     modifier = modifier,
-    style = TextStyle(color = color, fontSize = size, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, textAlign = align),
+    style =
+        TextStyle(
+            color = color,
+            fontSize = size,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            textAlign = align,
+            textDecoration = decorationOf(struck, underlined),
+        ),
     maxLines = maxLines,
 )
+
+private fun decorationOf(
+    struck: Boolean,
+    underlined: Boolean,
+): TextDecoration? =
+    listOfNotNull(
+        TextDecoration.LineThrough.takeIf { struck },
+        TextDecoration.Underline.takeIf { underlined },
+    ).takeIf { it.isNotEmpty() }?.let { TextDecoration.combine(it) }
 
 private fun filledSegments(
     attended: Int,

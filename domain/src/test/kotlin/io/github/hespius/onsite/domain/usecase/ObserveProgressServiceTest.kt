@@ -7,12 +7,14 @@ import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.MonthDay
 import io.github.hespius.onsite.domain.model.Period
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 
 class ObserveProgressServiceTest {
@@ -370,5 +372,71 @@ class ObserveProgressServiceTest {
                 env.holidaySettings.save(false)
                 awaitItem().remainingWorkdays shouldBe 8
             }
+        }
+
+    @Test
+    fun `the snapshot carries the days of December with Christmas flagged`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+            env.mark(LocalDate.of(2026, 12, 3), DayMark.ATTENDED_AUTOMATIC)
+
+            val month = env.snapshot().month
+
+            month.map { it.date } shouldBe (1..31).map { LocalDate.of(2026, 12, it) }
+            month.filter { it.isHoliday }.map { it.date } shouldBe listOf(christmas)
+            month.first { it.date.dayOfMonth == 3 } shouldBe MonthDay(LocalDate.of(2026, 12, 3), DayMark.ATTENDED_AUTOMATIC, false)
+        }
+
+    @Test
+    fun `an observed snapshot carries the month and follows the days`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+
+            ObserveProgressService(env.progress).current().test {
+                awaitItem().month.size shouldBe 31
+                env.mark(LocalDate.of(2026, 12, 4), DayMark.VACATION)
+                awaitItem().month.first { it.date.dayOfMonth == 4 }.mark shouldBe DayMark.VACATION
+            }
+        }
+
+    @Test
+    fun `turning the holiday setting off re-emits the month without holiday flags`() =
+        runTest {
+            val env = TestEnvironment(today = tuesday).apply { eightPerMonth() }
+
+            ObserveProgressService(env.progress).current().test {
+                awaitItem().month.first { it.date == christmas }.isHoliday shouldBe true
+                env.holidaySettings.save(false)
+                awaitItem().month.none { it.isHoliday } shouldBe true
+            }
+        }
+
+    @Test
+    fun `after midnight on the last day of the year the published month is January with the new year holiday`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 31)).apply { eightPerMonth() }
+            env.progress.refresh()
+            env.publisher.published.last().month.first().date shouldBe LocalDate.of(2026, 12, 1)
+
+            env.clock.set(LocalDate.of(2027, 1, 1), LocalTime.of(0, 5))
+            env.progress.refresh()
+
+            val published = env.publisher.published.last()
+            published.today shouldBe LocalDate.of(2027, 1, 1)
+            published.month.map { it.date } shouldBe (1..31).map { LocalDate.of(2027, 1, it) }
+            published.month.first { it.date == published.today }.isHoliday shouldBe true
+        }
+
+    @Test
+    fun `with a weekly goal the snapshot month is still the whole calendar month`() =
+        runTest {
+            val env = TestEnvironment()
+            env.rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 3, cadence = Cadence.WEEKLY))
+
+            val snapshot = env.snapshot()
+
+            snapshot.current.period shouldBe Period.Week(LocalDate.of(2026, 12, 14))
+            snapshot.month.size shouldBe 31
+            snapshot.month.map { it.date } shouldBe (1..31).map { LocalDate.of(2026, 12, it) }
         }
 }
