@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
 import androidx.glance.testing.unit.hasContentDescription
 import androidx.glance.testing.unit.hasText
 import androidx.glance.testing.unit.hasTextEqualTo
@@ -65,7 +64,7 @@ class WidgetLayoutTest {
         state: WidgetState?,
         size: DpSize,
         check: androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest.() -> Unit,
-    ) = runGlanceAppWidgetUnitTest {
+    ) = runWidgetTest {
         setContext(context)
         setAppWidgetSize(size)
         provideComposable { WidgetContent(state) }
