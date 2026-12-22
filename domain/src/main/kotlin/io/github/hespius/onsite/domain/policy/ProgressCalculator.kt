@@ -5,6 +5,7 @@ import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.MonthDay
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.isWorkday
@@ -72,6 +73,18 @@ class ProgressCalculator(
         val monday = if (weekendNow) thisMonday else thisMonday.minusWeeks(1)
         val visited = records.filter { it.mark.isAttended }.map { it.date }.toSet()
         return (0L until WORKDAYS_PER_WEEK).map { monday.plusDays(it) }.map { DayVisit(it, it in visited) }
+    }
+
+    /** Every day of the calendar month of [today], in order, with its own mark and, when enabled, its national holiday flag. */
+    fun month(
+        today: LocalDate,
+        records: List<DayRecord>,
+        holidaysEnabled: Boolean,
+    ): List<MonthDay> {
+        val marks = records.associate { it.date to it.mark }
+        val holidays =
+            if (holidaysEnabled) BrazilianHolidays.inYear(today.year).map { it.date }.toSet() else emptySet()
+        return (1..today.lengthOfMonth()).map { today.withDayOfMonth(it) }.map { MonthDay(it, marks[it], it in holidays) }
     }
 
     /** Most recent visit on or before [today]. */
