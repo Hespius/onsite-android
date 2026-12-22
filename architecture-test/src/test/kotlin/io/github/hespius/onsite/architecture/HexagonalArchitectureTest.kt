@@ -31,7 +31,7 @@ class HexagonalArchitectureTest {
 
     @Test
     fun `adapters do not depend on each other`() {
-        listOf("persistence", "location", "widget", "notification").forEach { adapter ->
+        listOf("persistence", "location", "widget", "notification", "plan").forEach { adapter ->
             module("adapter/$adapter").assertFalse { file ->
                 file.imports.any { it.name.startsWith("$base.adapter.") && !it.name.startsWith("$base.adapter.$adapter.") }
             }
@@ -40,7 +40,7 @@ class HexagonalArchitectureTest {
 
     @Test
     fun `adapters talk to the domain only through its ports and models`() {
-        listOf("persistence", "location", "widget", "notification").forEach { adapter ->
+        listOf("persistence", "location", "widget", "notification", "plan").forEach { adapter ->
             module("adapter/$adapter").assertFalse { file ->
                 file.imports.any { it.name.startsWith("$base.domain.usecase.") || it.name.startsWith("$base.domain.service.") }
             }
