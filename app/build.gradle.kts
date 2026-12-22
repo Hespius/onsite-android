@@ -67,6 +67,7 @@ dependencies {
     implementation(projects.adapter.location)
     implementation(projects.adapter.widget)
     implementation(projects.adapter.notification)
+    implementation(projects.adapter.plan)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
