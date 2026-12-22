@@ -96,7 +96,7 @@ private fun wrappedLines(
  * not scaling the size by a ratio once, matters: text widths jump with the hinting, so a ratio can leave a text 2 to 4 dp too
  * wide at the sizes of a small widget.
  */
-private fun largestFit(
+internal fun largestFit(
     base: Float,
     floor: Float,
     fits: (Float) -> Boolean,

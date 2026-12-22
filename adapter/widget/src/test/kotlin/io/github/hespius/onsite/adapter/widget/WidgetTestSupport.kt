@@ -11,8 +11,12 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.DpSize
 import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
 import androidx.glance.appwidget.AppWidgetId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
@@ -20,11 +24,17 @@ import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
+import androidx.glance.background
+import androidx.glance.layout.Box
+import androidx.glance.layout.fillMaxSize
 import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
+import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayVisit
+import io.github.hespius.onsite.domain.model.MonthDay
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.math.ceil
 import kotlin.time.Duration.Companion.seconds
 
@@ -231,3 +241,63 @@ internal fun monthState(
     canDetect = true,
     appearance = Appearance.DEFAULT,
 )
+
+// --- what the month panel tests share ---
+
+/** Any composable, sized to the box the test gives it (SizeMode.Exact), for parts that are not a whole widget. */
+internal class TestPartWidget(
+    private val content: @Composable () -> Unit,
+) : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
+    override suspend fun provideGlance(
+        context: Context,
+        id: GlanceId,
+    ) = provideContent { content() }
+}
+
+/** Like [paint], for one composable: it is drawn on [background] filling the box. */
+internal fun paintPart(
+    context: Context,
+    size: DpSize,
+    background: WidgetTheme,
+    fontScale: Float = 1f,
+    densityDpi: Int = BASE_DENSITY_DPI,
+    content: @Composable () -> Unit,
+): PaintedWidget {
+    val configuration =
+        Configuration(context.resources.configuration).apply {
+            this.fontScale = fontScale
+            this.densityDpi = densityDpi
+        }
+    val scaled = context.createConfigurationContext(configuration)
+    val density = scaled.resources.displayMetrics.density
+    val widget = TestPartWidget { Box(modifier = GlanceModifier.fillMaxSize().background(background.background)) { content() } }
+    val views = runBlocking { widget.compose(scaled, AppWidgetId(1), Bundle.EMPTY, size) }
+    val root = views.apply(scaled, FrameLayout(scaled))
+    val width = (size.width.value * density).toInt()
+    val height = (size.height.value * density).toInt()
+    root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+    root.layout(0, 0, width, height)
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    root.draw(Canvas(bitmap))
+    return PaintedWidget(bitmap, density, root)
+}
+
+/** The days of [month] (every one of them), with the marks and holidays the test names by day of month. */
+internal fun monthDays(
+    month: YearMonth,
+    marks: Map<Int, DayMark> = emptyMap(),
+    holidays: Set<Int> = emptySet(),
+): List<MonthDay> =
+    (1..month.lengthOfMonth()).map { MonthDay(month.atDay(it), marks[it], it in holidays) }
+
+/** The WCAG contrast ratio of two opaque colors. */
+internal fun contrast(
+    a: Color,
+    b: Color,
+): Float {
+    val high = maxOf(a.luminance(), b.luminance())
+    val low = minOf(a.luminance(), b.luminance())
+    return (high + 0.05f) / (low + 0.05f)
+}
