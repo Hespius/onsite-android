@@ -45,6 +45,7 @@ class OnsiteScreens(
         onOpenAppearance: () -> Unit,
         onOpenPrivacy: () -> Unit,
         onOpenDetection: () -> Unit,
+        onOpenPro: () -> Unit,
         modifier: Modifier,
     ) -> Unit,
     val goals: @Composable (onBack: () -> Unit) -> Unit,
@@ -53,6 +54,7 @@ class OnsiteScreens(
     val privacy: @Composable (onBack: () -> Unit) -> Unit,
     val appearance: @Composable (onBack: () -> Unit) -> Unit,
     val detection: @Composable (onBack: () -> Unit) -> Unit,
+    val pro: @Composable (onBack: () -> Unit) -> Unit,
 )
 
 private val TabRoutes = NavTab.entries.map { it.route }.toSet()
@@ -108,6 +110,7 @@ fun OnsiteNavHost(
                             { navController.push(entry, Routes.APPEARANCE) },
                             { navController.push(entry, Routes.PRIVACY) },
                             { navController.push(entry, Routes.DETECTION) },
+                            { navController.push(entry, Routes.PRO) },
                             Modifier,
                         )
                     }
@@ -118,6 +121,7 @@ fun OnsiteNavHost(
                 subScreen(Routes.PRIVACY, navController, screens.privacy)
                 subScreen(Routes.APPEARANCE, navController, screens.appearance)
                 subScreen(Routes.DETECTION, navController, screens.detection)
+                subScreen(Routes.PRO, navController, screens.pro)
             }
             if (route in TabRoutes) {
                 FloatingNavPill(

@@ -7,6 +7,8 @@
     <string name="settings_row_appearance">Aparência</string>
     <string name="settings_row_privacy">Privacidade</string>
     <string name="settings_row_detection">Detecção</string>
+    <string name="settings_row_pro">Onsite Pro</string>
+    <string name="settings_summary_pro">Recursos extras</string>
     <string name="settings_summary_holidays">Não contam como dias úteis restantes</string>
     <string name="settings_summary_not_set">Não definido</string>
     <string name="settings_summary_radius">%1$d m</string>

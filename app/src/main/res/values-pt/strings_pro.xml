@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pro_title">Onsite Pro</string>
+    <string name="pro_intro">O Pro traz extras além de tudo o que você já tem.</string>
+    <string name="pro_not_on_sale">O Pro ainda não está à venda.</string>
+    <string name="pro_feature_month_widget_title">O mês inteiro no widget</string>
+    <string name="pro_feature_month_widget_description">Veja todos os dias do mês de uma vez no widget grande.</string>
+    <string name="pro_feature_company_color_title">A cor da sua empresa</string>
+    <string name="pro_feature_company_color_description">Use a cor da sua empresa no app e no widget.</string>
+</resources>
