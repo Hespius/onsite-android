@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Onsite is an Android app (Kotlin, min SDK 26) that counts office visits from geofence transitions and shows goal progress in a home-screen widget. Everything stays on the device: no `INTERNET` permission, no backup (ADR 0005). Do not add network access, analytics or cloud backup.
+Onsite is an Android app (Kotlin, min SDK 26) that counts office visits from geofence transitions and shows goal progress in a home-screen widget. Everything stays on the device: no `INTERNET` permission, no backup (ADR 0005). The planned Play Store edition is the only exception: it may hold `INTERNET`, only for Play Billing and opt-in usage analytics, which never send visits, sessions, times, office location or notes (ADR 0011). It is not built yet: until then keep `INTERNET` removed, and never add it to the GitHub edition. Do not add any other network access or analytics, ads, an account, an own server or cloud backup.
 
 ## Commands
 

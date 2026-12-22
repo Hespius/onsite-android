@@ -15,3 +15,4 @@ Date: 2026-12-21 · Status: accepted
 - The widget and notification adapters get appearance and health through ports, and the Konsist rules still hold.
 - The app has no `INTERNET` permission and ships the font files (a few hundred KB).
 - The Room schema gains columns for appearance and the last known detection state (a version bump with a migration).
+- The bundled fonts stay in the Play Store edition too, even though it may hold `INTERNET` for other uses ([ADR 0011](0011-store-edition-network.md)).
