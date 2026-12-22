@@ -29,6 +29,7 @@ To compile or format one source set only (every module has these tasks; `ktlintF
 ```bash
 ./gradlew :domain:compileTestKotlin :app:compileDebugUnitTestKotlin    # test sources (JVM / Android module)
 ./gradlew :app:ktlintTestSourceSetFormat    # test files only (test-writer)
+./gradlew :app:detekt                       # static analysis of one module, main and test sources
 ./gradlew :app:ktlintMainSourceSetFormat    # production files only (implementers)
 ```
 
@@ -67,6 +68,7 @@ Main flows:
 - The domain is developed test-first. Tests use JUnit 5, Kotest assertions and Turbine, with **in-memory fakes instead of mocks** (`domain/src/test/.../fake/`). `TestEnvironment` wires every service to the fakes and fixes the clock at 2026-12-16 08:00. Time always comes from an injected `java.time.Clock`.
 - `CheckDetection.observe()` is a `SharedFlow` with no value until the first check: combine it with `onStart { emit(...) }`, and its test fakes must not emit an initial value either.
 - Compose UI tests run under Robolectric, whose default screen (320x470dp) is smaller than a phone. Set `@Config(qualifiers = "w411dp-h891dp")` and call `performScrollTo()` before asserting on content below the fold; never shrink a screen to fit the test.
+- Widget tests render through `runWidgetTest` (`WidgetTestSupport.kt`), not `runGlanceAppWidgetUnitTest`, whose 2 s default timeout can be too short on a slow CI runner. Glance keeps only the first 10 children of a `Row` or `Column`, and its unit-test tree does not show the cut: check such layouts from the rendered `RemoteViews`, as `WidgetSegmentBarRenderTest` does.
 - Source and resource files are UTF-8 with LF line endings (`ResourceEncodingTest` guards the strings). On Windows, scripts that write files must set the encoding and newline explicitly (Python: `encoding="utf-8", newline="\n"`).
 - The Room schema is exported to `adapter/persistence/schemas/`. A schema change needs a version bump and a migration.
 - UI strings exist in English (`res/values`) and Brazilian Portuguese (`res/values-pt`) in `:app`, `:adapter:widget` and `:adapter:notification`. Add every new string to both.
