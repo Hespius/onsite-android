@@ -237,10 +237,40 @@ internal fun monthState(
     lastVisit = LocalDate.of(2026, 12, 16),
     remainingWorkdays = 8,
     lastWeek = (14..18).map { DayVisit(LocalDate.of(2026, 12, it), visited = it == 16) },
-    previousPeriods = emptyList(),
     canDetect = true,
     appearance = Appearance.DEFAULT,
 )
+
+// --- what the Large layout tests share ---
+
+internal val december2026: YearMonth = YearMonth.of(2026, 12)
+internal val august2026: YearMonth = YearMonth.of(2026, 8)
+internal val february2027: YearMonth = YearMonth.of(2027, 2)
+
+private const val LAST_WORKDAY_OF_WEEK = 5
+private const val DEFAULT_TODAY_OF_MONTH = 16
+private const val CHRISTMAS = 25
+
+/**
+ * [this] with the days of [month] (every one of them) and [today] in it, as the app saves them: the first [visits] workdays
+ * from the 1st up to [today] are detected visits (no visit on a future day), and Christmas is a holiday. A monthly period
+ * moves to [month]; a weekly one keeps its week, as the month is always the calendar month.
+ */
+internal fun WidgetState.withMonth(
+    month: YearMonth = december2026,
+    today: LocalDate = month.atDay(DEFAULT_TODAY_OF_MONTH),
+    visits: Int = attendedThisMonth,
+): WidgetState {
+    val workdays = (1..today.dayOfMonth).map { month.atDay(it) }.filter { it.dayOfWeek.value <= LAST_WORKDAY_OF_WEEK }
+    require(visits <= workdays.size) { "$visits visits do not fit the ${workdays.size} workdays of $month up to $today" }
+    val marks = workdays.take(visits).associate { it.dayOfMonth to DayMark.ATTENDED_AUTOMATIC }
+    val holidays = if (month.monthValue == 12) setOf(CHRISTMAS) else emptySet()
+    return copy(
+        periodStart = if (cadence == Cadence.MONTHLY) month.atDay(1) else periodStart,
+        today = today,
+        month = monthDays(month, marks, holidays),
+    )
+}
 
 // --- what the month panel tests share ---
 

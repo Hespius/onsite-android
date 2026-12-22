@@ -72,7 +72,7 @@ internal fun WidgetContent(
                     WidgetLayout.Wide -> WideLayout(state, texts, theme)
                     WidgetLayout.Strip -> StripLayout(state, texts, theme)
                     WidgetLayout.Square -> SquareLayout(state, texts, theme, step)
-                    WidgetLayout.Large -> LargeLayout(state, texts, theme, step)
+                    WidgetLayout.Large -> LargeLayout(state, texts, theme, step, declaredSizeFor(size).width)
                 }
             }
         }

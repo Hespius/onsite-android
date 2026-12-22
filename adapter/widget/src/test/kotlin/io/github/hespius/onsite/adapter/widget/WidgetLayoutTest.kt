@@ -51,14 +51,9 @@ class WidgetLayoutTest {
             lastVisit = LocalDate.of(2026, 12, 16),
             remainingWorkdays = 8,
             lastWeek = (14..18).map { DayVisit(LocalDate.of(2026, 12, it), visited = it == 16) },
-            previousPeriods =
-                listOf(
-                    WidgetPeriodResult(LocalDate.of(2026, 11, 1), Cadence.MONTHLY, attended = 9, target = 8),
-                    WidgetPeriodResult(LocalDate.of(2026, 10, 1), Cadence.MONTHLY, attended = 7, target = 8),
-                ),
             canDetect = true,
             appearance = Appearance.DEFAULT,
-        )
+        ).withMonth()
 
     private fun render(
         state: WidgetState?,
@@ -108,11 +103,95 @@ class WidgetLayoutTest {
         }
 
     @Test
-    fun theFourByTwoWidgetAddsLastWeekAndThePreviousPeriods() =
+    fun theFourByTwoWidgetShowsTheMonthInsteadOfLastWeekAndThePreviousPeriods() =
         render(month, WidgetSizes.Large) {
-            shows("December", "5", "of 8", "3 to go · 8 workdays")
-            shows("Last week", "Mon", "Tue", "Wed", "Thu", "Fri", "14", "15", "16", "17", "18")
-            shows("November 9/8 ✓", "October 7/8")
+            shows("December", "of 8", "3 to go", "8 workdays")
+            shows("1", "14", "16", "18", "30", "31")
+            hidden("Last week", "Mon", "Tue", "November 9/8", "October 7/8", "3 to go · 8 workdays")
+        }
+
+    @Test
+    fun theFourByTwoFromTheMediumStepUpShowsTheMonthAtEveryDeclaredSize() {
+        val sizes =
+            listOf(WidgetSizes.LargeMedium, WidgetSizes.Large, WidgetSizes.LargeTall, DpSize(320.dp, 160.dp), DpSize(320.dp, 220.dp), DpSize(320.dp, 300.dp))
+        sizes.forEach { size ->
+            render(month, size) {
+                shows("December", "of 8", "3 to go", "8 workdays", "1", "16", "31")
+                hidden("Last week", "November 9/8")
+            }
+        }
+    }
+
+    @Test
+    fun theCompactFourByTwoStillShowsLastWeekAndNoMonth() {
+        listOf(WidgetSizes.LargeCompact, DpSize(553.dp, 117.dp)).forEach { size ->
+            render(month, size) {
+                shows("Last week", "Mon", "Tue", "Wed", "Thu", "Fri", "14", "15", "16", "17", "18")
+                hidden("31", "30", "November 9/8", "October 7/8")
+            }
+        }
+    }
+
+    @Test
+    fun aMetGoalOnTheFourByTwoFromMediumUpSaysGoalMetAndKeepsTheMonth() =
+        listOf(WidgetSizes.LargeMedium, WidgetSizes.Large, DpSize(320.dp, 160.dp)).forEach { size ->
+            render(month.copy(attended = 8, attendedThisMonth = 8, remainingWorkdays = 0).withMonth(), size) {
+                shows("December", "of 8", "Goal met", "31")
+                hidden("to go", "workday")
+            }
+        }
+
+    @Test
+    fun theWeeklyGoalOnTheFourByTwoSaysThisWeekAndStillShowsTheCalendarMonth() =
+        listOf(WidgetSizes.LargeMedium, DpSize(320.dp, 160.dp), WidgetSizes.Large).forEach { size ->
+            render(
+                month.copy(periodStart = LocalDate.of(2026, 12, 14), cadence = Cadence.WEEKLY, attended = 2, target = 3, attendedThisMonth = 7).withMonth(),
+                size,
+            ) {
+                shows("This week", "of 3", "1 to go", "1", "16", "31")
+                hidden("December", "Last week")
+            }
+        }
+
+    @Test
+    fun withoutAGoalTheFourByTwoCountsVisitsInvitesToSetOneAndShowsTheMonth() =
+        listOf(WidgetSizes.LargeMedium, DpSize(320.dp, 160.dp), WidgetSizes.Large).forEach { size ->
+            render(month.copy(target = null), size) {
+                shows("visits this month", "Set goal →", "16", "31")
+                hidden("of 8", "to go")
+            }
+        }
+
+    @Test
+    fun whenDetectionStoppedTheFourByTwoSaysSoAndStillShowsTheMonth() =
+        listOf(WidgetSizes.LargeMedium, DpSize(320.dp, 160.dp), WidgetSizes.Large, WidgetSizes.LargeTall).forEach { size ->
+            render(month.copy(canDetect = false), size) {
+                shows("Detection stopped", "16", "31")
+                hidden("Last week", "3 to go")
+            }
+        }
+
+    @Test
+    fun withAnEmptyMonthTheFourByTwoShowsNoMonthAndNoLastWeek() =
+        listOf(WidgetSizes.LargeMedium, DpSize(320.dp, 160.dp), WidgetSizes.Large).forEach { size ->
+            render(month.copy(month = emptyList(), today = null), size) {
+                shows("December", "5", "of 8", "3 to go", "8 workdays")
+                hidden("Last week", "31", "30")
+            }
+        }
+
+    @Test
+    fun theFourByTwoDescriptionDoesNotChange() =
+        listOf(WidgetSizes.Large, DpSize(320.dp, 160.dp), WidgetSizes.LargeCompact).forEach { size ->
+            render(month, size) { onNode(hasContentDescription("5 of 8 visits in December, 3 to go")).assertExists() }
+        }
+
+    @Test
+    @Config(qualifiers = "pt-rBR")
+    fun theFourByTwoMonthLayoutIsTranslatedToPortuguese() =
+        render(month, DpSize(320.dp, 160.dp)) {
+            shows("Dezembro", "de 8", "faltam 3", "8 dias úteis", "31")
+            hidden("Semana passada")
         }
 
     @Test
@@ -224,16 +303,7 @@ class WidgetLayoutTest {
         ) { shows("Esta semana", "falta 1") }
     }
 
-    // --- previous periods and the short last visit ---
-
-    @Test
-    fun eachPreviousPeriodIsItsOwnTextWithoutASeparator() {
-        val texts = WidgetTexts(context, month)
-
-        texts.previousPeriods shouldBe listOf("November 9/8 ✓", "October 7/8")
-        texts.previousPeriods.none { it.contains("·") } shouldBe true
-        WidgetTexts(context, month.copy(previousPeriods = emptyList())).previousPeriods shouldBe emptyList()
-    }
+    // --- the short last visit (M5: the previous periods are gone, see WidgetStateTest) ---
 
     @Test
     fun theLastVisitHasALongFormForTheStripAndTheDescriptionAndAShortOneForTheTwoByTwo() {
@@ -318,6 +388,10 @@ class WidgetLayoutTest {
             Triple("landscape 2x1", DpSize(269.dp, 51.dp), WidgetLayout.Wide),
             Triple("landscape 2x2", DpSize(269.dp, 117.dp), WidgetLayout.Square),
             Triple("landscape 4x2", DpSize(553.dp, 117.dp), WidgetLayout.Large),
+            Triple("tall phone 4x2", DpSize(357.dp, 185.dp), WidgetLayout.Large),
+            Triple("tall phone 4x2 narrow", DpSize(300.dp, 173.dp), WidgetLayout.Large),
+            Triple("tall phone 4x2 high", DpSize(357.dp, 285.dp), WidgetLayout.Large),
+            Triple("tall phone 2x2", DpSize(155.dp, 173.dp), WidgetLayout.Square),
         )
 
     @Test
@@ -355,8 +429,11 @@ class WidgetLayoutTest {
         render(month, DpSize(276.dp, 102.dp)) { shows("8 workdays", "Last visit: Wed, Dec 16") }
 
     @Test
-    fun portraitFourByTwoShowsLastWeek() =
-        render(month, DpSize(276.dp, 220.dp)) { shows("Last week", "November 9/8 ✓", "October 7/8") }
+    fun portraitFourByTwoShowsTheMonthInsteadOfLastWeek() =
+        render(month, DpSize(276.dp, 220.dp)) {
+            shows("December", "3 to go", "8 workdays", "31")
+            hidden("Last week", "November 9/8 ✓", "October 7/8")
+        }
 
     @Test
     fun landscapeTwoByOneShowsTheWideLayout() =

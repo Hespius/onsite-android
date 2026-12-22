@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.widget.ImageView
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.glance.testing.GlanceNodeMatcher
 import androidx.glance.testing.unit.MappedNode
 import androidx.test.core.app.ApplicationProvider
@@ -59,11 +60,6 @@ class WidgetSegmentBarRenderTest {
         lastVisit = LocalDate.of(2026, 12, 16),
         remainingWorkdays = 8,
         lastWeek = (14..18).map { DayVisit(LocalDate.of(2026, 12, it), visited = it == 16) },
-        previousPeriods =
-            listOf(
-                WidgetPeriodResult(LocalDate.of(2026, 11, 1), Cadence.MONTHLY, attended = 9, target = 8),
-                WidgetPeriodResult(LocalDate.of(2026, 10, 1), Cadence.MONTHLY, attended = 7, target = 8),
-            ),
         canDetect = true,
         appearance = Appearance.DEFAULT,
     )
@@ -277,11 +273,20 @@ class WidgetSegmentBarRenderTest {
         problems shouldBe emptyList()
     }
 
-    /** A lower bound for the bar width: the box minus 16dp padding each side (the 2x2 and strips), or half of it for the 4x2. */
+    /**
+     * A lower bound for the bar width: the box minus 16dp padding each side (the 2x2 and strips), or half of it for the 4x2 at the
+     * Compact step, where last week is on the right. M5: from Medium up the bar of a state without a month (the state of an earlier
+     * version) has the whole width too; with a month it is the left column's ([leftColumnBar] checks that one).
+     */
     private fun minSpanDp(size: DpSize): Float {
         val inner = size.width.value - 2 * MAX_PADDING_DP
-        return if (size.width.value >= 276f && size.height.value >= 117f) (inner - DIVIDER_AND_GAPS_DP) / 2 - SPAN_SLACK_DP else inner - SPAN_SLACK_DP
+        val compactLarge = size.width.value >= 276f && size.height.value == 117f
+        return if (compactLarge) (inner - DIVIDER_AND_GAPS_DP) / 2 - SPAN_SLACK_DP else inner - SPAN_SLACK_DP
     }
+
+    private val wideMedium = DpSize(320.dp, 160.dp)
+    private val wideRegular = DpSize(320.dp, 220.dp)
+    private val wideTall = DpSize(320.dp, 300.dp)
 
     private val barSizes =
         listOf(
@@ -295,6 +300,9 @@ class WidgetSegmentBarRenderTest {
             "Large medium" to WidgetSizes.LargeMedium,
             "Large regular" to WidgetSizes.Large,
             "Large tall" to WidgetSizes.LargeTall,
+            "Large medium wide" to wideMedium,
+            "Large regular wide" to wideRegular,
+            "Large tall wide" to wideTall,
         )
 
     // --- criterion 1 ---
@@ -371,6 +379,98 @@ class WidgetSegmentBarRenderTest {
             listOf(8, 9).mapNotNull { attended ->
                 val (bitmap, density) = paint(state(attended, 8), WidgetSizes.LargeCompact)
                 findBar(bitmap, density, met)?.let { "$attended of 8: ${it.blocks.size} blocks" }
+            }
+        found shouldBe emptyList()
+    }
+
+    // --- M5: the Large layout keeps a full bar from the Medium step up, and the bar is the left column's when there is a month ---
+
+    private val largeFromMedium =
+        listOf(WidgetSizes.LargeMedium, WidgetSizes.Large, WidgetSizes.LargeTall, wideMedium, wideRegular, wideTall)
+
+    @Test
+    fun eightOfEightDrawsAFullBarOfEightBlocksInTheLargeLayoutFromMediumUp() {
+        check(largeFromMedium, attended = 8, target = 8, colors = met)
+    }
+
+    @Test
+    fun nineOfEightDrawsAFullBarOfEightBlocksInTheLargeLayoutFromMediumUp() {
+        check(largeFromMedium, attended = 9, target = 8, expectedFilled = 8, colors = met)
+    }
+
+    /** The left column of the widget (the bar's column) as pixels: the month panel starts well after 130 dp. */
+    private fun leftColumn(painted: PaintedWidget): Bitmap =
+        Bitmap.createBitmap(painted.bitmap, 0, 0, (LEFT_COLUMN_LIMIT_DP * painted.density).toInt(), painted.bitmap.height)
+
+    /** Null, or why the bar of the left column is not [expectedSegments] blocks, [expectedFilled] filled, about 108 dp wide. */
+    private fun leftColumnProblem(
+        size: DpSize,
+        attended: Int,
+        target: Int,
+        expectedSegments: Int,
+        expectedFilled: Int,
+        colors: BarColors,
+        density: Int,
+    ): String? {
+        val painted = paint(context, state(attended, target).withMonth(), size, 1f, density)
+        val label = "${size.width.value.toInt()}x${size.height.value.toInt()} $attended of $target at $density dpi"
+        val blocks = findBar(leftColumn(painted), painted.density, colors)?.blocks ?: return "$label: no bar in the left column"
+        val span = (blocks.last().left + blocks.last().width - blocks.first().left) / painted.density
+        return when {
+            blocks.size != expectedSegments || blocks.map { it.filled } != List(expectedSegments) { it < expectedFilled } ->
+                "$label: ${blocks.size} blocks, ${blocks.count { it.filled }} filled, expected $expectedSegments blocks, $expectedFilled filled"
+            span < LEFT_BAR_MIN_DP || span > LEFT_BAR_MAX_DP -> "$label: the bar is $span dp wide, expected $LEFT_BAR_MIN_DP to $LEFT_BAR_MAX_DP"
+            else -> shapeProblem(label, blocks, size, painted.density, "$attended / $target").takeIf { it?.contains("bar spans") != true }
+        }
+    }
+
+    private fun checkLeftColumn(
+        attended: Int,
+        target: Int,
+        expectedSegments: Int = target,
+        expectedFilled: Int = attended * expectedSegments / target,
+        colors: BarColors = normal,
+    ) {
+        val problems =
+            testDensities.flatMap { density ->
+                largeFromMedium.mapNotNull { leftColumnProblem(it, attended, target, expectedSegments, expectedFilled, colors, density) }
+            }
+        problems shouldBe emptyList()
+    }
+
+    @Test
+    fun withAMonthTheBarIsTheLeftColumnsFiveOfEightDrawsEightBlocksAboutOneHundredAndEightDpWide() {
+        checkLeftColumn(attended = 5, target = 8)
+    }
+
+    @Test
+    fun withAMonthTwelveOfSixteenDrawsSixteenBlocksInTheLeftColumn() {
+        checkLeftColumn(attended = 12, target = 16)
+    }
+
+    @Test
+    fun withAMonthTwoOfThreeDrawsThreeBlocksInTheLeftColumn() {
+        checkLeftColumn(attended = 2, target = 3)
+    }
+
+    @Test
+    fun withAMonthEightOfEightDrawsAFullBarInTheLeftColumn() {
+        checkLeftColumn(attended = 8, target = 8, colors = met)
+    }
+
+    @Test
+    fun withAMonthNineOfEightDrawsAFullBarOfEightBlocksInTheLeftColumn() {
+        checkLeftColumn(attended = 9, target = 8, expectedFilled = 8, colors = met)
+    }
+
+    @Test
+    fun theLargeLayoutAtTheCompactStepHasNoBarWhenTheGoalIsMetEvenWithAMonthInTheState() {
+        val found =
+            listOf(WidgetSizes.LargeCompact, DpSize(553.dp, 117.dp)).flatMap { size ->
+                listOf(8, 9).mapNotNull { attended ->
+                    val (bitmap, density) = paint(state(attended, 8).withMonth(), size)
+                    findBar(bitmap, density, met)?.let { "${size.width.value.toInt()}x117 $attended of 8: ${it.blocks.size} blocks" }
+                }
             }
         found shouldBe emptyList()
     }
@@ -523,6 +623,8 @@ class WidgetSegmentBarRenderTest {
     fun noRowColumnOrBoxHasMoreThanTenChildrenInAnyLayoutOrState() {
         val tooMany = GlanceNodeMatcher<MappedNode>("has more than 10 children") { it.children().size > MAX_CHILDREN }
         val sizes = barSizes.map { it.second } + listOf(WidgetSizes.Ring)
+        val august = august2026
+        val today = LocalDate.of(2026, 8, 28)
         val states =
             listOf(
                 state(5, 8),
@@ -531,6 +633,13 @@ class WidgetSegmentBarRenderTest {
                 state(9, 8),
                 state(5, 8).copy(canDetect = false),
                 state(5, 8).copy(target = null),
+                // M5: the Large layout draws the month; August 2026 starts on a Saturday and has six week rows.
+                state(5, 8).withMonth(august, today),
+                state(12, 16).withMonth(august, today),
+                state(9, 8).withMonth(august, today),
+                state(5, 8).copy(canDetect = false).withMonth(august, today),
+                state(5, 8).copy(target = null).withMonth(august, today),
+                state(5, 8).withMonth(),
             )
         sizes.forEach { size ->
             states.forEach { state ->
@@ -561,5 +670,8 @@ class WidgetSegmentBarRenderTest {
         const val MAX_PADDING_DP = 16f
         const val DIVIDER_AND_GAPS_DP = 17f
         const val SPAN_SLACK_DP = 2f
+        const val LEFT_COLUMN_LIMIT_DP = 130f
+        const val LEFT_BAR_MIN_DP = 100f
+        const val LEFT_BAR_MAX_DP = 112f
     }
 }
