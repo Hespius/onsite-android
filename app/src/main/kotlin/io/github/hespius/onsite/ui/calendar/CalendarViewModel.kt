@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.hespius.onsite.domain.model.DayMark
+import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.port.input.EditDay
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
+import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.domain.port.input.ObserveDays
 import io.github.hespius.onsite.domain.port.input.ObserveProgress
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +43,8 @@ data class DaySheetState(
     val canMarkVisit: Boolean,
     /** True when the day has a manual mark; a detected visit has nothing to clear. */
     val canClear: Boolean,
+    /** The national holiday that falls on [date], if any. It never changes which edits are offered. */
+    val holiday: NationalHoliday? = null,
 )
 
 data class CalendarUiState(
@@ -52,6 +56,8 @@ data class CalendarUiState(
     /** Target of the current monthly rule; null without a goal or when the shown month is not the current one. */
     val target: Int? = null,
     val counts: MarkCounts = MarkCounts(),
+    /** National holidays of the shown month. Never part of [marks] or [counts]. */
+    val holidays: Map<LocalDate, NationalHoliday> = emptyMap(),
     val sheet: DaySheetState? = null,
     val vacationDialogOpen: Boolean = false,
 )
@@ -64,6 +70,7 @@ class CalendarViewModel
         private val observeDays: ObserveDays,
         observeProgress: ObserveProgress,
         private val editDay: EditDay,
+        private val manageHolidays: ManageHolidays,
         private val clock: Clock,
     ) : ViewModel() {
         private val month = MutableStateFlow(YearMonth.now(clock))
@@ -76,10 +83,24 @@ class CalendarViewModel
         // Days must show before the first snapshot arrives, so the progress flow starts with null.
         private val progress = observeProgress.current().map<ProgressSnapshot, ProgressSnapshot?> { it }.onStart { emit(null) }
 
+        // Holidays must never hold the days back, so the flow starts empty.
+        private val shownHolidays =
+            month.flatMapLatest { ym ->
+                manageHolidays.month(ym).map { list -> ym to list.associate { it.date to it.name } }.onStart { emit(ym to emptyMap()) }
+            }
+
         val state: StateFlow<CalendarUiState> =
-            combine(shownDays, progress, selected, vacationDialogOpen) { (ym, marks), snapshot, date, dialogOpen ->
+            combine(shownDays, progress, selected, vacationDialogOpen, shownHolidays) {
+                (ym, marks),
+                snapshot,
+                date,
+                dialogOpen,
+                (holidaysMonth, shownMonthHolidays),
+                ->
                 val today = LocalDate.now(clock)
                 val counts = marks.values.toCounts()
+                // Both flows follow the month but switch at different moments: never show another month's holidays.
+                val holidays = if (holidaysMonth == ym) shownMonthHolidays else emptyMap()
                 CalendarUiState(
                     month = ym,
                     today = today,
@@ -87,7 +108,8 @@ class CalendarViewModel
                     visits = counts.detected + counts.manual,
                     target = monthlyTarget(snapshot, ym),
                     counts = counts,
-                    sheet = date?.let { DaySheetState(it, marks[it], !it.isAfter(today), marks[it]?.isManual == true) },
+                    holidays = holidays,
+                    sheet = date?.let { DaySheetState(it, marks[it], !it.isAfter(today), marks[it]?.isManual == true, holidays[it]) },
                     vacationDialogOpen = dialogOpen,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CalendarUiState(month = month.value, today = LocalDate.now(clock)))
