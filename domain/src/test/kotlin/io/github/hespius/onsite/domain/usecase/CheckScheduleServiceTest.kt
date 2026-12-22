@@ -22,7 +22,7 @@ class CheckScheduleServiceTest {
             days.upsert(DayRecord(LocalDate.of(2026, 12, it), DayMark.ATTENDED_AUTOMATIC))
         }
 
-    private fun service(env: TestEnvironment) = CheckScheduleService(env.days, env.preferences, env.notifier, env.progress, env.clock)
+    private fun service(env: TestEnvironment) = CheckScheduleService(env.days, env.preferences, env.holidaySettings, env.notifier, env.progress, env.clock)
 
     @Test
     fun `warns when only one spare workday is left`() =
@@ -128,5 +128,77 @@ class CheckScheduleServiceTest {
 
             env.notifier.behind.single().second shouldBe 2
             env.progress.snapshot().remainingWorkdays shouldBe 2
+        }
+
+    private suspend fun TestEnvironment.visit(vararg days: Int) =
+        days.forEach {
+            this.days.upsert(DayRecord(LocalDate.of(2026, 12, it), DayMark.ATTENDED_AUTOMATIC))
+        }
+
+    @Test
+    fun `warns on Tuesday the 22nd with two visits because Christmas leaves seven workdays`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 22), time = LocalTime.of(9, 0)).apply { eightPerMonth() }
+            env.visit(1, 2) // 6 needed, 7 workdays left
+
+            service(env).check()
+
+            env.notifier.behind.single().second shouldBe 7
+        }
+
+    @Test
+    fun `stays quiet on the 22nd with two visits when holidays are off`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 22), time = LocalTime.of(9, 0)).apply { eightPerMonth() }
+            env.holidaySettings.save(false)
+            env.visit(1, 2) // 6 needed, 8 workdays left
+
+            service(env).check()
+
+            env.notifier.behind.shouldBeEmpty()
+        }
+
+    @Test
+    fun `never warns on a national holiday`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 25), time = LocalTime.of(9, 0)).apply { eightPerMonth() }
+
+            service(env).check()
+
+            env.notifier.behind.shouldBeEmpty()
+        }
+
+    @Test
+    fun `warns on the national holiday when holidays are off`() =
+        runTest {
+            val env = TestEnvironment(today = LocalDate.of(2026, 12, 25), time = LocalTime.of(9, 0)).apply { eightPerMonth() }
+            env.holidaySettings.save(false)
+
+            service(env).check() // 8 needed, 5 workdays left
+
+            env.notifier.behind.single().second shouldBe 5
+        }
+
+    @Test
+    fun `never warns on a day marked as absence`() =
+        runTest {
+            val env = TestEnvironment(today = monday, time = LocalTime.of(9, 0)).apply { eightPerMonth() }
+            env.days.upsert(DayRecord(monday, DayMark.ABSENCE))
+
+            service(env).check()
+
+            env.notifier.behind.shouldBeEmpty()
+        }
+
+    @Test
+    fun `absence days leave the remaining workdays the check warns about`() =
+        runTest {
+            val env = TestEnvironment(today = monday, time = LocalTime.of(9, 0)).apply { eightPerMonth() }
+            env.visit(1, 2, 3, 4, 7)
+            env.days.upsert(DayRecord(LocalDate.of(2026, 12, 30), DayMark.ABSENCE)) // 3 needed, 28, 29, 31 left
+
+            service(env).check()
+
+            env.notifier.behind.single().second shouldBe 3
         }
 }

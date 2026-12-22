@@ -10,6 +10,7 @@ import io.github.hespius.onsite.domain.policy.ProgressCalculator
 import io.github.hespius.onsite.domain.port.input.RefreshProgress
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.ProgressPublisher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -20,20 +21,22 @@ import java.time.LocalDate
 class ProgressService(
     private val days: DayRecordRepository,
     private val rules: GoalRuleRepository,
+    private val holidaySettings: HolidaySettingsRepository,
     private val publisher: ProgressPublisher,
     private val clock: Clock,
     private val calculator: ProgressCalculator = ProgressCalculator(),
 ) : RefreshProgress {
     fun today(): LocalDate = LocalDate.now(clock)
 
-    fun observe(): Flow<ProgressSnapshot> = combine(days.observeAll(), rules.observeAll()) { d, r -> snapshot(today(), r, d) }
+    fun observe(): Flow<ProgressSnapshot> =
+        combine(days.observeAll(), rules.observeAll(), holidaySettings.observe()) { d, r, h -> snapshot(today(), r, d, h) }
 
     fun observeHistory(count: Int): Flow<List<PeriodProgress>> =
         combine(days.observeAll(), rules.observeAll()) { d, r ->
             calculator.history(today(), r, d, count)
         }
 
-    suspend fun snapshot(): ProgressSnapshot = snapshot(today(), rules.getAll(), days.getAll())
+    suspend fun snapshot(): ProgressSnapshot = snapshot(today(), rules.getAll(), days.getAll(), holidaySettings.isEnabled())
 
     /** Computes the current snapshot, pushes it to the widget and returns it. */
     suspend fun publish(): ProgressSnapshot = snapshot().also { publisher.publish(it) }
@@ -46,6 +49,7 @@ class ProgressService(
         today: LocalDate,
         rules: List<GoalRule>,
         records: List<DayRecord>,
+        holidaysEnabled: Boolean,
     ): ProgressSnapshot {
         val current = calculator.progressFor(today, rules, records)
         return ProgressSnapshot(
@@ -53,7 +57,7 @@ class ProgressService(
             current = current,
             attendedThisMonth = calculator.attendedIn(Period.Month(java.time.YearMonth.from(today)), records),
             lastVisit = calculator.lastVisit(today, records),
-            remainingWorkdays = BehindSchedulePolicy.remainingWorkdays(today, current.period, records),
+            remainingWorkdays = BehindSchedulePolicy.remainingWorkdays(today, current.period, records, holidaysEnabled),
             lastWeek = calculator.lastWeek(today, records),
             previousPeriods = calculator.history(today, rules, records, 2),
         )
