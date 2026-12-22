@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
@@ -15,7 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -40,6 +38,7 @@ import io.github.hespius.onsite.ui.component.OnsiteCard
 import io.github.hespius.onsite.ui.component.OnsitePreview
 import io.github.hespius.onsite.ui.component.OnsitePreviews
 import io.github.hespius.onsite.ui.component.SubScreenScaffold
+import io.github.hespius.onsite.ui.component.SwitchRow
 import io.github.hespius.onsite.ui.theme.OnsiteSizes
 import io.github.hespius.onsite.ui.theme.OnsiteSpacing
 import java.time.LocalTime
@@ -104,27 +103,6 @@ fun NotificationsScreen(
             },
             onDismiss = { pickingTime = false },
         )
-    }
-}
-
-@Composable
-private fun SwitchRow(
-    text: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = OnsiteSizes.touchTarget)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = OnsiteSpacing.lg, vertical = OnsiteSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md),
-    ) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
