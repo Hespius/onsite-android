@@ -13,3 +13,6 @@ Short records of the decisions that shaped Onsite, in the format of Michael Nyga
 | [0007](0007-ui-structure-and-boundary-exceptions.md) | Stateless Route/Screen UI; the accepted UI boundary exceptions |
 | [0008](0008-appearance-and-detection-health.md) | Appearance and detection health go through the domain |
 | [0009](0009-national-holidays.md) | National holidays and days off leave the remaining workdays |
+| [0011](0011-store-edition-network.md) | The Play Store edition may use the network for billing and opt-in analytics |
+
+Number 0010 is reserved for the plans ADR, coming in the same branch.
