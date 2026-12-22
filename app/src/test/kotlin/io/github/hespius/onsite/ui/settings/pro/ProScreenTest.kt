@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.hespius.onsite.domain.model.ProFeature
+import io.github.hespius.onsite.ui.cutProblem
 import io.github.hespius.onsite.ui.theme.OnsiteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -244,23 +245,5 @@ class ProScreenTest {
         composeRule.onNode(hasText(if (language == "pt") "à venda" else "not on sale yet", substring = true, ignoreCase = true))
             .performScrollTo()
             .assertIsDisplayed()
-    }
-
-    /**
-     * Null, or why [shown] is not whole. Not hasVisualOverflow: the semantics layout is rebuilt at the full width offered,
-     * so that flag is also true for an uncut line that is shorter than its column.
-     */
-    private fun cutProblem(
-        shown: String,
-        layout: TextLayoutResult,
-    ): String? {
-        val lines = 0 until layout.lineCount
-        return when {
-            layout.didOverflowHeight -> "'$shown' is higher than its node or exceeds its max lines"
-            lines.any { layout.isLineEllipsized(it) } -> "'$shown' is ellipsized"
-            layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) < shown.trimEnd().length -> "'$shown' does not end on its last line"
-            lines.any { layout.getLineRight(it) - layout.getLineLeft(it) > layout.size.width + 1f } -> "'$shown' has a line wider than its node"
-            else -> null
-        }
     }
 }

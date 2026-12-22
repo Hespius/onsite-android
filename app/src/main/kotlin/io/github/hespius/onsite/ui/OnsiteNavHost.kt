@@ -52,7 +52,7 @@ class OnsiteScreens(
     val office: @Composable (onBack: () -> Unit) -> Unit,
     val notifications: @Composable (onBack: () -> Unit) -> Unit,
     val privacy: @Composable (onBack: () -> Unit) -> Unit,
-    val appearance: @Composable (onBack: () -> Unit) -> Unit,
+    val appearance: @Composable (onBack: () -> Unit, onOpenPro: () -> Unit) -> Unit,
     val detection: @Composable (onBack: () -> Unit) -> Unit,
     val pro: @Composable (onBack: () -> Unit) -> Unit,
 )
@@ -119,7 +119,9 @@ fun OnsiteNavHost(
                 subScreen(Routes.OFFICE, navController, screens.office)
                 subScreen(Routes.NOTIFICATIONS, navController, screens.notifications)
                 subScreen(Routes.PRIVACY, navController, screens.privacy)
-                subScreen(Routes.APPEARANCE, navController, screens.appearance)
+                composable(Routes.APPEARANCE) { entry ->
+                    screens.appearance({ navController.popFrom(entry) }, { navController.push(entry, Routes.PRO) })
+                }
                 subScreen(Routes.DETECTION, navController, screens.detection)
                 subScreen(Routes.PRO, navController, screens.pro)
             }
