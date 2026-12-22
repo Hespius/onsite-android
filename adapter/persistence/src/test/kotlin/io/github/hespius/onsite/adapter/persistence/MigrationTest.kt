@@ -33,9 +33,9 @@ class MigrationTest {
         context.deleteDatabase(DB_NAME)
     }
 
-    /** Builds the version 1 file from the exported schema, so the test needs no MigrationTestHelper. */
-    private fun createVersion1Database() {
-        val schema = JSONObject(File("schemas/${OnsiteDatabase::class.java.name}/1.json").readText())
+    /** Builds the file of the given version from the exported schema, so the test needs no MigrationTestHelper. */
+    private fun createDatabase(version: Int) {
+        val schema = JSONObject(File("schemas/${OnsiteDatabase::class.java.name}/$version.json").readText())
         val database = schema.getJSONObject("database")
         val db = SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(DB_NAME), null)
         val entities = database.getJSONArray("entities")
@@ -60,18 +60,23 @@ class MigrationTest {
                 put("notifyPresence", 0)
                 put("notifyBehindSchedule", 1)
                 put("behindScheduleMinuteOfDay", 510)
+                if (version >= 2) {
+                    put("themeMode", "LIGHT")
+                    put("colorSource", "WALLPAPER")
+                    put("detectionWasOk", 1)
+                }
             }
         db.insert("settings", null, settings)
-        db.version = 1
+        db.version = version
         db.close()
     }
 
-    private fun migrate(): SupportSQLiteDatabase {
-        createVersion1Database()
+    private fun migrate(fromVersion: Int = 1): SupportSQLiteDatabase {
+        createDatabase(fromVersion)
         val room =
             Room
                 .databaseBuilder(context, OnsiteDatabase::class.java, DB_NAME)
-                .addMigrations(OnsiteDatabase.MIGRATION_1_2)
+                .addMigrations(OnsiteDatabase.MIGRATION_1_2, OnsiteDatabase.MIGRATION_2_3)
                 .allowMainThreadQueries()
                 .build()
         migrated = room
@@ -129,6 +134,45 @@ class MigrationTest {
             it.isNull(2) shouldBe true
             it.getInt(3) shouldBe 0
         }
+    }
+
+    @Test
+    fun version1DatabaseOpensAtVersion3WithAutomaticHolidaysOnAndDataKept() {
+        val db = migrate(fromVersion = 1)
+
+        db.version shouldBe 3
+        db.query("SELECT automaticHolidays, officeRadiusMeters, notifyBehindSchedule FROM settings WHERE id = 1").use {
+            it.moveToFirst() shouldBe true
+            it.getInt(0) shouldBe 1
+            it.getInt(1) shouldBe 200
+            it.getInt(2) shouldBe 1
+        }
+        db.query("SELECT date, mark FROM day_record").use { it.count shouldBe 2 }
+        db.query("SELECT id FROM goal_rule").use { it.count shouldBe 2 }
+        db.query("SELECT id FROM presence_session").use { it.count shouldBe 2 }
+    }
+
+    @Test
+    fun version2DatabaseOpensAtVersion3WithAutomaticHolidaysOnAndDataKept() {
+        val db = migrate(fromVersion = 2)
+
+        db.version shouldBe 3
+        db
+            .query(
+                "SELECT automaticHolidays, officeLatitude, notifyPresence, themeMode, colorSource, detectionWasOk " +
+                    "FROM settings WHERE id = 1",
+            ).use {
+                it.moveToFirst() shouldBe true
+                it.getInt(0) shouldBe 1
+                it.getDouble(1) shouldBe -23.56
+                it.getInt(2) shouldBe 0
+                it.getString(3) shouldBe "LIGHT"
+                it.getString(4) shouldBe "WALLPAPER"
+                it.getInt(5) shouldBe 1
+            }
+        db.query("SELECT date, mark FROM day_record").use { it.count shouldBe 2 }
+        db.query("SELECT id FROM goal_rule").use { it.count shouldBe 2 }
+        db.query("SELECT id FROM presence_session").use { it.count shouldBe 2 }
     }
 
     private companion object {

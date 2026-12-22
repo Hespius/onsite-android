@@ -14,6 +14,7 @@ import io.github.hespius.onsite.domain.port.output.AppearanceRepository
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
 import io.github.hespius.onsite.domain.port.output.DetectionStateRepository
 import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
+import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
@@ -154,5 +155,17 @@ internal class RoomDetectionStateRepository(
 
     override suspend fun save(canDetect: Boolean) {
         dao.saveDetection(canDetect)
+    }
+}
+
+internal class RoomHolidaySettingsRepository(
+    private val dao: HolidaySettingsDao,
+) : HolidaySettingsRepository {
+    override fun observe(): Flow<Boolean> = dao.observe().map { it ?: true }
+
+    override suspend fun isEnabled(): Boolean = dao.get() ?: true
+
+    override suspend fun save(enabled: Boolean) {
+        dao.save(enabled)
     }
 }
