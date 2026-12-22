@@ -17,6 +17,8 @@ import io.github.hespius.onsite.domain.port.output.ProgressPublisher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
 
@@ -30,6 +32,9 @@ class ProgressService(
     private val clock: Clock,
     private val calculator: ProgressCalculator = ProgressCalculator(),
 ) : RefreshProgress {
+    // Serializes publications: a later one reads its data after an earlier one finished, so it carries the latest.
+    private val publishLock = Mutex()
+
     fun today(): LocalDate = LocalDate.now(clock)
 
     fun observe(): Flow<ProgressSnapshot> =
@@ -46,12 +51,13 @@ class ProgressService(
      * Computes the current snapshot, pushes it to the widget and returns it. The published snapshot has an
      * empty month unless the plan includes [ProFeature.MONTH_WIDGET]; a failing plan source publishes nothing.
      */
-    suspend fun publish(): ProgressSnapshot {
-        val plan = plans.observe().first()
-        val full = snapshot()
-        val published = if (plan.includes(ProFeature.MONTH_WIDGET)) full else full.copy(month = emptyList())
-        return published.also { publisher.publish(it) }
-    }
+    suspend fun publish(): ProgressSnapshot =
+        publishLock.withLock {
+            val plan = plans.observe().first()
+            val full = snapshot()
+            val published = if (plan.includes(ProFeature.MONTH_WIDGET)) full else full.copy(month = emptyList())
+            published.also { publisher.publish(it) }
+        }
 
     override suspend fun refresh() {
         publish()
