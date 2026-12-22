@@ -56,7 +56,7 @@ fun OnsiteApp(
                 office = { onBack -> OfficeRoute(onBack) },
                 notifications = { onBack -> NotificationsRoute(onBack) },
                 privacy = { onBack -> PrivacyScreen(onBack) },
-                appearance = { onBack -> AppearanceRoute(onBack) },
+                appearance = { onBack, onOpenPro -> AppearanceRoute(onBack, onOpenPro) },
                 detection = { onBack -> DetectionRoute(onBack) },
                 pro = { onBack -> ProScreen(onBack) },
             )

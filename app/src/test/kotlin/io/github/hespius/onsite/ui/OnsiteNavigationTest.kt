@@ -34,7 +34,8 @@ import org.robolectric.annotation.Config
  *      calendar: (modifier: Modifier) -> Unit
  *      settings: (onOpenOffice, onOpenGoals, onOpenNotifications, onOpenAppearance, onOpenPrivacy, onOpenDetection: () -> Unit,
  *                 modifier: Modifier) -> Unit
- *      goals, office, notifications, privacy, appearance, detection: (onBack: () -> Unit) -> Unit
+ *      goals, office, notifications, privacy, detection, pro: (onBack: () -> Unit) -> Unit
+ *      appearance: (onBack: () -> Unit, onOpenPro: () -> Unit) -> Unit   (T7)
  *    `)` (named constructor parameters with those exact names).
  *  - `@Composable fun OnsiteNavHost(navController: NavHostController, showSetup: Boolean, detectionAtRisk: Boolean,
  *      screens: OnsiteScreens, modifier: Modifier = Modifier)`: graph start = Routes.SETUP if showSetup else Routes.HOME;
@@ -105,7 +106,14 @@ class OnsiteNavigationTest {
             office = { onBack -> label("screen_office", "back" to onBack)() },
             notifications = { onBack -> label("screen_notifications", "back" to onBack)() },
             privacy = { onBack -> label("screen_privacy", "back" to onBack)() },
-            appearance = { onBack -> label("screen_appearance", "back" to onBack)() },
+            appearance = { onBack, onOpenPro ->
+                var draft by rememberSaveable { mutableIntStateOf(0) }
+                Column(Modifier.testTag("screen_appearance")) {
+                    Text("draft=$draft", Modifier.testTag("appearance_draft").clickable { draft++ })
+                    Text("back", Modifier.testTag("screen_appearance.back").clickable { onBack() })
+                    Text("pro", Modifier.testTag("screen_appearance.pro").clickable { onOpenPro() })
+                }
+            },
             detection = { onBack ->
                 detectionBack = onBack
                 label("screen_detection", "back" to onBack)()
@@ -404,5 +412,63 @@ class OnsiteNavigationTest {
         tap("screen_settings.pro")
 
         composeRule.onNodeWithTag("nav_settings").assertDoesNotExist()
+    }
+
+    // ---- Pro plan (T7): Pro opened from Appearance ----
+
+    private fun openAppearance() {
+        show()
+        tap("nav_settings")
+        tap("screen_settings.appearance")
+    }
+
+    @Test
+    fun appearanceOpensTheProScreenOverAppearance() {
+        openAppearance()
+
+        tap("screen_appearance.pro")
+
+        composeRule.onNodeWithTag("screen_pro").assertIsDisplayed()
+        assertEquals(Routes.PRO, currentRoute())
+        assertEquals(listOf(Routes.SETTINGS, Routes.APPEARANCE, Routes.PRO), backStackRoutes().filterNotNull().takeLast(3))
+    }
+
+    @Test
+    fun backFromProOpenedInAppearanceReturnsToAppearanceWithTheDraftKept() {
+        openAppearance()
+        tap("appearance_draft")
+        tap("appearance_draft")
+
+        tap("screen_appearance.pro")
+        tap("screen_pro.back")
+
+        assertEquals(Routes.APPEARANCE, currentRoute())
+        composeRule.onNodeWithTag("appearance_draft").assertTextEquals("draft=2")
+    }
+
+    @Test
+    fun doubleBackFromProOpenedInAppearanceStaysOnAppearance() {
+        openAppearance()
+        tap("screen_appearance.pro")
+
+        composeRule.runOnUiThread {
+            proBack()
+            proBack()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(Routes.APPEARANCE, currentRoute())
+        composeRule.onNodeWithTag("screen_appearance").assertIsDisplayed()
+    }
+
+    @Test
+    fun backFromAppearanceAfterVisitingProReturnsToSettings() {
+        openAppearance()
+        tap("screen_appearance.pro")
+        tap("screen_pro.back")
+
+        tap("screen_appearance.back")
+
+        assertEquals(Routes.SETTINGS, currentRoute())
     }
 }
