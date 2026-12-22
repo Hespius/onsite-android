@@ -55,6 +55,7 @@ data class SettingsEntity(
     @ColumnInfo(defaultValue = "SEED") val colorSource: String = "SEED",
     @ColumnInfo(defaultValue = "NULL") val seedArgb: Int? = null,
     @ColumnInfo(defaultValue = "0") val detectionWasOk: Boolean = false,
+    @ColumnInfo(defaultValue = "1") val automaticHolidays: Boolean = true,
 ) {
     companion object {
         const val SINGLETON_ID = 1
@@ -190,9 +191,31 @@ interface SettingsDao {
     }
 }
 
+/** Targeted access to the automatic holidays column of the settings row. */
+@Dao
+interface HolidaySettingsDao {
+    @Query("SELECT automaticHolidays FROM settings WHERE id = 1")
+    fun observe(): Flow<Boolean?>
+
+    @Query("SELECT automaticHolidays FROM settings WHERE id = 1")
+    suspend fun get(): Boolean?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(entity: SettingsEntity): Long
+
+    @Query("UPDATE settings SET automaticHolidays = :enabled WHERE id = 1")
+    suspend fun update(enabled: Boolean)
+
+    @Transaction
+    suspend fun save(enabled: Boolean) {
+        insertIfAbsent(SettingsEntity())
+        update(enabled)
+    }
+}
+
 @Database(
     entities = [DayRecordEntity::class, GoalRuleEntity::class, PresenceSessionEntity::class, SettingsEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class OnsiteDatabase : RoomDatabase() {
@@ -203,6 +226,8 @@ abstract class OnsiteDatabase : RoomDatabase() {
     abstract fun presenceSessionDao(): PresenceSessionDao
 
     abstract fun settingsDao(): SettingsDao
+
+    abstract fun holidaySettingsDao(): HolidaySettingsDao
 
     companion object {
         val MIGRATION_1_2: Migration =
@@ -215,10 +240,17 @@ abstract class OnsiteDatabase : RoomDatabase() {
                 }
             }
 
+        val MIGRATION_2_3: Migration =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE settings ADD COLUMN automaticHolidays INTEGER NOT NULL DEFAULT 1")
+                }
+            }
+
         fun create(context: Context): OnsiteDatabase =
             Room
                 .databaseBuilder(context, OnsiteDatabase::class.java, "onsite.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

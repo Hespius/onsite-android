@@ -122,3 +122,12 @@ interface DetectionPublisher {
 interface DetectionAlerter {
     suspend fun detectionStopped(health: DetectionHealth)
 }
+
+/** Whether Brazilian national holidays leave the remaining workdays. On by default. */
+interface HolidaySettingsRepository {
+    fun observe(): Flow<Boolean>
+
+    suspend fun isEnabled(): Boolean
+
+    suspend fun save(enabled: Boolean)
+}
