@@ -60,6 +60,7 @@ class ProgressService(
             remainingWorkdays = BehindSchedulePolicy.remainingWorkdays(today, current.period, records, holidaysEnabled),
             lastWeek = calculator.lastWeek(today, records),
             previousPeriods = calculator.history(today, rules, records, 2),
+            month = calculator.month(today, records, holidaysEnabled),
         )
     }
 }

@@ -5,6 +5,7 @@ import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.DayVisit
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.MonthDay
 import io.github.hespius.onsite.domain.model.Period
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -170,5 +171,84 @@ class ProgressCalculatorTest {
 
         week.map { it.date } shouldBe (14..18).map { LocalDate.of(2026, 12, it) }
         week.map { it.visited } shouldBe listOf(true, false, true, false, false)
+    }
+
+    // --- month calendar for the widget ---
+
+    private val tuesday = LocalDate.of(2026, 12, 22)
+    private val christmas = LocalDate.of(2026, 12, 25)
+
+    @Test
+    fun `month lists every day of the current month in order and flags only Christmas`() {
+        val month = calculator.month(tuesday, emptyList(), holidaysEnabled = true)
+
+        month.map { it.date } shouldBe (1..31).map { LocalDate.of(2026, 12, it) }
+        month.filter { it.isHoliday }.map { it.date } shouldBe listOf(christmas)
+    }
+
+    @Test
+    fun `month flags no holiday when the setting is off`() {
+        calculator.month(tuesday, emptyList(), holidaysEnabled = false).none { it.isHoliday } shouldBe true
+    }
+
+    @Test
+    fun `month is the whole calendar month regardless of the day of the month`() {
+        val month = calculator.month(today, emptyList(), holidaysEnabled = true)
+
+        month.size shouldBe 31
+        month.first().date shouldBe LocalDate.of(2026, 12, 1)
+        month.last().date shouldBe LocalDate.of(2026, 12, 31)
+    }
+
+    @Test
+    fun `month days carry their own mark and a day without a record has none`() {
+        val records =
+            listOf(
+                record(1, DayMark.ATTENDED_AUTOMATIC),
+                record(2, DayMark.ATTENDED_MANUAL),
+                record(3, DayMark.VACATION),
+                record(4, DayMark.ABSENCE),
+                record(7, DayMark.NOT_ATTENDED_MANUAL),
+            )
+
+        val month = calculator.month(tuesday, records, holidaysEnabled = true).associateBy { it.date }
+
+        month.getValue(LocalDate.of(2026, 12, 1)).mark shouldBe DayMark.ATTENDED_AUTOMATIC
+        month.getValue(LocalDate.of(2026, 12, 2)).mark shouldBe DayMark.ATTENDED_MANUAL
+        month.getValue(LocalDate.of(2026, 12, 3)).mark shouldBe DayMark.VACATION
+        month.getValue(LocalDate.of(2026, 12, 4)).mark shouldBe DayMark.ABSENCE
+        month.getValue(LocalDate.of(2026, 12, 7)).mark shouldBe DayMark.NOT_ATTENDED_MANUAL
+        month.getValue(LocalDate.of(2026, 12, 8)).mark.shouldBeNull()
+    }
+
+    @Test
+    fun `month leaves out the records of other months`() {
+        val records = listOf(DayRecord(LocalDate.of(2026, 11, 30), DayMark.ATTENDED_AUTOMATIC))
+
+        val month = calculator.month(tuesday, records, holidaysEnabled = true)
+
+        month.map { it.date }.contains(LocalDate.of(2026, 11, 30)) shouldBe false
+        month.all { it.mark == null } shouldBe true
+    }
+
+    @Test
+    fun `a manual visit on a holiday keeps the mark and the holiday flag`() {
+        val month = calculator.month(tuesday, listOf(record(25, DayMark.ATTENDED_MANUAL)), holidaysEnabled = true)
+
+        month.first { it.date == christmas } shouldBe MonthDay(christmas, DayMark.ATTENDED_MANUAL, isHoliday = true)
+    }
+
+    @Test
+    fun `a holiday on a weekend is flagged too`() {
+        // 2026-11-15 is a Sunday (Republic Day)
+        val month = calculator.month(LocalDate.of(2026, 11, 20), emptyList(), holidaysEnabled = true)
+
+        month.size shouldBe 30
+        month.first { it.date == LocalDate.of(2026, 11, 15) }.isHoliday shouldBe true
+    }
+
+    @Test
+    fun `month length follows the calendar month`() {
+        calculator.month(LocalDate.of(2027, 2, 10), emptyList(), holidaysEnabled = true).size shouldBe 28
     }
 }

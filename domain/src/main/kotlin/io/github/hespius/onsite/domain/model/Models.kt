@@ -107,6 +107,18 @@ data class ProgressSnapshot(
     val lastWeek: List<DayVisit> = emptyList(),
     /** Up to two periods before the current one, most recent first. */
     val previousPeriods: List<PeriodProgress> = emptyList(),
+    /** Every day of the calendar month of [today], in order, for a widget calendar. */
+    val month: List<MonthDay> = emptyList(),
+)
+
+/**
+ * A day of the calendar month with its own mark (null without a record) and whether it is a national holiday
+ * while the setting is on (false on a real holiday when the setting is off).
+ */
+data class MonthDay(
+    val date: LocalDate,
+    val mark: DayMark?,
+    val isHoliday: Boolean,
 )
 
 data class DayVisit(
