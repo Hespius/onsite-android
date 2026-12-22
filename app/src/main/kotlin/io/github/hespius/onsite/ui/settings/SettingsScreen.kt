@@ -35,6 +35,7 @@ import io.github.hespius.onsite.ui.component.OnResumeEffect
 import io.github.hespius.onsite.ui.component.OnsiteCard
 import io.github.hespius.onsite.ui.component.OnsitePreview
 import io.github.hespius.onsite.ui.component.OnsitePreviews
+import io.github.hespius.onsite.ui.component.SwitchRow
 import io.github.hespius.onsite.ui.settings.detection.DetectionStatusBlock
 import io.github.hespius.onsite.ui.theme.OnsiteSpacing
 import java.time.LocalDate
@@ -67,6 +68,7 @@ fun SettingsRoute(
                 onOpenAppearance = onOpenAppearance,
                 onOpenPrivacy = onOpenPrivacy,
                 onOpenDetection = onOpenDetection,
+                onHolidaysChange = { viewModel.setHolidaysEnabled(it) },
             ),
         modifier = modifier,
     )
@@ -97,6 +99,14 @@ fun SettingsScreen(
             SettingsRow("office", stringResource(R.string.settings_row_office), state.office.summary(), callbacks.onOpenOffice)
             RowDivider()
             SettingsRow("goals", stringResource(R.string.settings_row_goals), state.goal.summary(), callbacks.onOpenGoals)
+            RowDivider()
+            SwitchRow(
+                text = stringResource(R.string.settings_row_holidays),
+                checked = state.holidaysEnabled,
+                onCheckedChange = callbacks.onHolidaysChange,
+                modifier = Modifier.testTag("settings_row_holidays"),
+                summary = stringResource(R.string.settings_summary_holidays),
+            )
             RowDivider()
             SettingsRow("notifications", stringResource(R.string.settings_row_notifications), state.preferences.summary(), callbacks.onOpenNotifications)
             RowDivider()
