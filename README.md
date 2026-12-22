@@ -17,10 +17,10 @@ Hybrid work policies say things like "8 days a month at the office" or "3 days a
 - **Home**: a goal hero with the current period, tiles (last visit, remaining workdays), last week at a glance, previous periods and banners when something needs attention.
 - **Home-screen widget**: responsive, from a compact 1x1 ring up to wide and large layouts. Shows progress, a bar, and "3 to go" or "Goal met ✓". When detection has stopped, tapping it opens the fix screen.
 - **Goals that change over time**: dated rules, e.g. *8 per month* today and *3 per week* from 2028. Each period is judged by the rule of its time.
-- **Vacation-aware**: vacation days lower the target proportionally; holidays and other days off do not.
-- **Calendar**: fix what detection missed, mark vacation ranges and days off; manual marks always win.
+- **Vacation-aware**: vacation days lower the target proportionally. Days off and Brazilian national holidays do not lower it, but they leave the remaining workdays, which the "behind schedule" warning uses.
+- **Calendar**: fix what detection missed, mark vacation ranges and days off, and see the national holidays; manual marks always win.
 - **Goals**: add and review dated rules, with the rule in force highlighted.
-- **Settings**: a detection status block and a **Detection** screen that lists each check (location, all-the-time location, notifications, battery, unused-app restrictions) with a *Fix* button per item, and explains why background location is needed.
+- **Settings**: a detection status block and a **Detection** screen that lists each check (location, all-the-time location, notifications, battery, unused-app restrictions) with a *Fix* button per item, and explains why background location is needed. A switch turns the Brazilian national holidays on or off (on by default).
 - **Appearance**: dark, light or follow the system; 8 presets; a custom company color in hex; wallpaper colors on Android 12+.
 - **First-run setup**: pick the office, read why background location is needed, and grant the permissions.
 - **Gentle nudges**: a notification when a visit is registered, and a warning on workdays when the goal is at risk.
@@ -56,7 +56,7 @@ flowchart LR
 
 | Module | Role |
 |---|---|
-| `:domain` | Models, policies (`DailyPresencePolicy`, `GoalSchedule`, `VacationAdjustment`, `BehindSchedulePolicy`), input/output ports, use cases. **No Android, no DI framework.** |
+| `:domain` | Models, policies (`DailyPresencePolicy`, `GoalSchedule`, `VacationAdjustment`, `BehindSchedulePolicy`, `BrazilianHolidays`), input/output ports, use cases. **No Android, no DI framework.** |
 | `:adapter:persistence` | Room database hidden behind `PersistenceAdapter`, which exposes only domain ports. |
 | `:adapter:location` | Registers the office geofence; turns transitions into `RecordOfficeTransition` calls; restores the geofence after reboot. |
 | `:adapter:widget` | Glance widget; `GlanceProgressPublisher` implements the `ProgressPublisher` port. |
@@ -115,10 +115,10 @@ Políticas de trabalho híbrido pedem coisas como "8 idas por mês" ou "3 por se
 - **Início** com a meta em destaque, blocos (última ida, dias úteis restantes), a semana passada, períodos anteriores e avisos quando algo precisa de atenção.
 - **Widget** responsivo na tela inicial, do anel compacto 1x1 até layouts largos e grandes, com progresso, barra e "faltam 3" ou "Meta batida ✓". Com a detecção parada, tocar nele abre a tela para corrigir.
 - **Metas que mudam com o tempo**: regras com data de início, por exemplo *8 por mês* hoje e *3 por semana* a partir de 2028.
-- **Férias** reduzem a meta proporcionalmente; feriados e outras folgas não.
-- **Calendário** para corrigir o que a detecção perdeu e marcar férias e folgas; marcações manuais sempre prevalecem.
+- **Férias** reduzem a meta proporcionalmente. Folgas e feriados nacionais não reduzem a meta, mas saem dos dias úteis restantes, que o aviso de meta em risco usa.
+- **Calendário** para corrigir o que a detecção perdeu e marcar férias e folgas, e ver os feriados nacionais; marcações manuais sempre prevalecem.
 - **Metas**: regras com data de início, com a regra em vigor destacada.
-- **Ajustes** com o status da detecção e a tela **Detecção**, que lista cada item (localização, localização o tempo todo, notificações, bateria, restrições de apps não usados) com um botão **Corrigir** e explica por que a localização em segundo plano é necessária.
+- **Ajustes** com o status da detecção e a tela **Detecção**, que lista cada item (localização, localização o tempo todo, notificações, bateria, restrições de apps não usados) com um botão **Corrigir** e explica por que a localização em segundo plano é necessária. Uma chave liga ou desliga os feriados nacionais (Brasil), ligada por padrão.
 - **Aparência**: escuro, claro ou do sistema; 8 temas prontos; cor da empresa em hexadecimal; cores do papel de parede no Android 12+.
 - **Configuração inicial**: escolha o escritório, entenda a localização em segundo plano e conceda as permissões.
 - **Notificações** quando a ida é registrada e quando a meta está em risco.

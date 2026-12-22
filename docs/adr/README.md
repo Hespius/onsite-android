@@ -12,3 +12,4 @@ Short records of the decisions that shaped Onsite, in the format of Michael Nyga
 | [0006](0006-framework-free-domain-and-hilt-at-the-edge.md) | Framework-free domain; Hilt only at the edges |
 | [0007](0007-ui-structure-and-boundary-exceptions.md) | Stateless Route/Screen UI; the accepted UI boundary exceptions |
 | [0008](0008-appearance-and-detection-health.md) | Appearance and detection health go through the domain |
+| [0009](0009-national-holidays.md) | National holidays and days off leave the remaining workdays |
