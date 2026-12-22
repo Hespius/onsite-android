@@ -8,12 +8,12 @@ import android.util.DisplayMetrics
 import android.util.TypedValue
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import io.github.hespius.onsite.domain.model.Cadence
 
-// The Square's texts at large font scales. A text keeps its size when it fits its line and otherwise shrinks only as much as
-// needed, down to MIN_TEXT_SP before scaling. Widths and heights come from the real system sans through Paint, not from a
-// guessed width per character. A Paint measures in px (its size is the sp converted with this device's metrics); every
-// function here takes and returns dp, so a width is divided by the density, and a width given to StaticLayout multiplied.
+// The texts of the 2x2 and of the left column of the 4x2 at large font scales. A text keeps its size when it fits its line and
+// otherwise shrinks only as much as needed, down to MIN_TEXT_SP before scaling. Widths and heights come from the real system
+// sans through Paint, not from a guessed width per character. A Paint measures in px (its size is the sp converted with this
+// device's metrics); every function here takes and returns dp, so a width is divided by the density, and a width given to
+// StaticLayout multiplied.
 private const val MIN_TEXT_SP = 9f
 private const val MIN_FIT_COUNT = 14f
 private const val FIT_MARGIN = 1.5f
@@ -121,8 +121,8 @@ internal fun fitSp(
     reserved: Float = 0f,
 ): TextUnit = largestFit(base.value, MIN_TEXT_SP) { textWidth(text, it, bold, metrics) <= available - reserved - FIT_MARGIN }.sp
 
-/** The declared height of the Square at [step]. */
-internal fun squareHeight(step: WidgetStep): Float =
+/** The declared height of the Square and Large layouts at [step] (they are the same). */
+internal fun declaredHeight(step: WidgetStep): Float =
     when (step) {
         WidgetStep.Compact -> WidgetSizes.SquareCompact.height.value
         WidgetStep.Medium -> WidgetSizes.SquareMedium.height.value
@@ -130,7 +130,7 @@ internal fun squareHeight(step: WidgetStep): Float =
         WidgetStep.Tall -> WidgetSizes.SquareTall.height.value
     }
 
-/** The title row of the Square: the text size, the badge (0 when it is dropped) and the "!" size of the warning badge. */
+/** The title row of a body: the text size, the badge (0 when it is dropped) and the "!" size of the warning badge. */
 internal class TitleFit(
     val size: TextUnit,
     val badge: Float,
@@ -138,10 +138,11 @@ internal class TitleFit(
     val height: Float,
 )
 
-/** The period title and the symbol badge: the badge shrinks, or goes, before the title does. */
+/** The period title and, with [withBadge], the symbol badge: the badge shrinks, or goes, before the title does. */
 private fun periodTitle(
     title: String,
     bold: Boolean,
+    withBadge: Boolean,
     step: WidgetStep,
     width: Float,
     metrics: DisplayMetrics,
@@ -151,9 +152,9 @@ private fun periodTitle(
     val line = lineHeight(size.value, metrics)
     // At Medium the badge may not be taller than the title line: the height there is what the count and footer need.
     val wanted =
-        when (step) {
-            WidgetStep.Compact -> 0f
-            WidgetStep.Medium -> minOf(m.title.value * BADGE_FACTOR, line)
+        when {
+            !withBadge || step == WidgetStep.Compact -> 0f
+            step == WidgetStep.Medium -> minOf(m.title.value * BADGE_FACTOR, line)
             else -> m.title.value * BADGE_FACTOR
         }
     val room = width - textWidth(title, size.value, bold, metrics) - TITLE_GAP
@@ -182,8 +183,8 @@ private fun warningTitle(
     return TitleFit(size.sp, badge, maxOf(badge / BADGE_FACTOR, MIN_TEXT_SP).sp, height)
 }
 
-/** What the Square shows and at which sizes: the one place that decides which lines stay and the room left for the count. */
-internal class SquarePlan(
+/** What a body shows and at which sizes: the one place that decides which lines stay and the room left for the count. */
+internal class BodyPlan(
     val title: TitleFit,
     val count: TextUnit,
     val barGap: Float,
@@ -192,18 +193,6 @@ internal class SquarePlan(
     val hintSize: TextUnit,
     val width: Float,
 )
-
-private fun secondaryText(
-    state: WidgetState,
-    texts: WidgetTexts,
-    step: WidgetStep,
-): String? =
-    when {
-        !state.canDetect || (state.target != null && state.isGoalMet) -> null
-        state.target == null -> texts.lastVisitShort.takeIf { step != WidgetStep.Compact }
-        state.cadence == Cadence.WEEKLY -> texts.monthTotal
-        else -> texts.lastVisitShort
-    }
 
 /** The count at [base] sp, or smaller when it and its "of N" do not fit [width] (both measured). */
 private fun countByWidth(
@@ -256,11 +245,12 @@ private fun mainFooterHeight(
 private fun titleFor(
     state: WidgetState,
     texts: WidgetTexts,
+    withBadge: Boolean,
     step: WidgetStep,
     width: Float,
     metrics: DisplayMetrics,
 ) = if (state.canDetect) {
-    periodTitle(texts.periodTitle, state.isGoalMet, step, width, metrics)
+    periodTitle(texts.periodTitle, state.isGoalMet, withBadge, step, width, metrics)
 } else {
     warningTitle(texts.detectionStopped, step, width, metrics)
 }
@@ -286,23 +276,30 @@ private fun barGap(
     return (spare + MIN_BAR_GAP).coerceIn(MIN_BAR_GAP, maxOf(usual, MIN_BAR_GAP))
 }
 
-internal fun squarePlan(
+/**
+ * The plan of a body [boxWidth] dp wide, as high as the declared height of [step] less its paddings. [secondaryText] is the muted
+ * line under the main footer line (the last visit, the month's total, the workdays left; null when the state has none): it goes
+ * when there is no room for it. [withBadge] says whether the title leaves room for the symbol badge beside it.
+ */
+internal fun bodyPlan(
     state: WidgetState,
     texts: WidgetTexts,
     step: WidgetStep,
     boxWidth: Float,
+    secondaryText: String?,
+    withBadge: Boolean,
     metrics: DisplayMetrics,
-): SquarePlan {
+): BodyPlan {
     val m = metricsFor(step)
     val warning = !state.canDetect
     // Detection stopped draws a 2 dp border on every side, which the body does not have otherwise.
-    val width = squareTextWidth(boxWidth, warning)
+    val width = bodyTextWidth(boxWidth, warning)
     val hasBar = !warning && state.target != null
-    val title = titleFor(state, texts, step, width, metrics)
+    val title = titleFor(state, texts, withBadge, step, width, metrics)
     val byWidth = countByWidth(texts, baseCount(warning, step), step, width, metrics)
     val keep = minOf(byWidth, squareCount(WidgetStep.Compact).value)
     val room =
-        squareHeight(step) - 2 * m.verticalPadding.value - title.height - HEIGHT_SAFETY - if (hasBar) m.segmentThickness.value + MIN_BAR_GAP else 0f
+        declaredHeight(step) - 2 * m.verticalPadding.value - title.height - HEIGHT_SAFETY - if (hasBar) m.segmentThickness.value + MIN_BAR_GAP else 0f
 
     fun count(footer: Float) = countWithin(byWidth, room - footer, metrics)
 
@@ -311,14 +308,13 @@ internal fun squarePlan(
     val hint = if (warning) hintFor(texts, step, width, metrics) else Hint(m.footer.value, null)
     val longHint = hint.height != null && count(hint.height) >= keep
     // A little under the Compact count is allowed to keep the line: the margin above stays, the count gives a sp or two.
-    val secondaryText = secondaryText(state, texts, step)
     val secondaryLine = secondaryText?.let { lineHeight(secondarySize(m, step).value, metrics) }
     val secondary = secondaryText.takeIf { secondaryLine != null && count(main + secondaryLine) >= keep - KEEP_TOLERANCE }
     val footer = (if (longHint) hint.height else null) ?: (main + if (secondary != null) secondaryLine ?: 0f else 0f)
     // With the secondary line kept inside the tolerance, the count takes the sp or so it lacks from the safety margin.
     val count = if (secondary != null) maxOf(count(footer), keep) else count(footer)
     val gap = barGap(step, room - footer - lineHeight(count, metrics))
-    return SquarePlan(title, count.sp, gap, secondary, longHint, hint.size.sp, width)
+    return BodyPlan(title, count.sp, gap, secondary, longHint, hint.size.sp, width)
 }
 
 internal const val MET_FOOTER_FACTOR = 1.1f
@@ -330,8 +326,8 @@ private fun hintLines(
     width: Float,
 ) = wrappedLines(texts.detectionHint, sp, false, metrics, width - FIT_MARGIN)
 
-/** The width the Square's texts have: the body, less the warning border on both sides while detection is stopped. */
-private fun squareTextWidth(
+/** The width the texts of a body have: the body, less the warning border on both sides while detection is stopped. */
+private fun bodyTextWidth(
     boxWidth: Float,
     warning: Boolean,
 ) = if (warning) boxWidth - WARNING_INSET else boxWidth

@@ -15,7 +15,7 @@ Hybrid work policies say things like "8 days a month at the office" or "3 days a
 
 - **Automatic detection**: geofence enter/exit events; time inside is summed per day, so a lunch break does not reset it. One visit per day once it reaches 60 minutes.
 - **Home**: a goal hero with the current period, tiles (last visit, remaining workdays), last week at a glance, previous periods and banners when something needs attention.
-- **Home-screen widget**: responsive, from a compact 1x1 ring up to wide and large layouts. Shows progress, a bar, and "3 to go" or "Goal met ✓". When detection has stopped, tapping it opens the fix screen.
+- **Home-screen widget**: responsive, from a compact 1x1 ring up to wide and large layouts. Shows progress, a bar, and "3 to go" or "Goal met ✓". The large widget also shows the whole month beside the progress: visits, vacation, days off and holidays. When detection has stopped, tapping it opens the fix screen.
 - **Goals that change over time**: dated rules, e.g. *8 per month* today and *3 per week* from 2028. Each period is judged by the rule of its time.
 - **Vacation-aware**: vacation days lower the target proportionally. Days off and Brazilian national holidays do not lower it, but they leave the remaining workdays, which the "behind schedule" warning uses.
 - **Calendar**: fix what detection missed, mark vacation ranges and days off, and see the national holidays; manual marks always win.
@@ -113,7 +113,7 @@ Políticas de trabalho híbrido pedem coisas como "8 idas por mês" ou "3 por se
 
 - **Detecção automática** por geofence: o tempo é somado ao longo do dia (sair para almoçar não zera), e com 60 minutos o dia vira uma ida. No máximo uma por dia; fins de semana também contam.
 - **Início** com a meta em destaque, blocos (última ida, dias úteis restantes), a semana passada, períodos anteriores e avisos quando algo precisa de atenção.
-- **Widget** responsivo na tela inicial, do anel compacto 1x1 até layouts largos e grandes, com progresso, barra e "faltam 3" ou "Meta batida ✓". Com a detecção parada, tocar nele abre a tela para corrigir.
+- **Widget** responsivo na tela inicial, do anel compacto 1x1 até layouts largos e grandes, com progresso, barra e "faltam 3" ou "Meta batida ✓". O widget grande mostra também o mês inteiro ao lado do progresso: idas, férias, folgas e feriados. Com a detecção parada, tocar nele abre a tela para corrigir.
 - **Metas que mudam com o tempo**: regras com data de início, por exemplo *8 por mês* hoje e *3 por semana* a partir de 2028.
 - **Férias** reduzem a meta proporcionalmente. Folgas e feriados nacionais não reduzem a meta, mas saem dos dias úteis restantes, que o aviso de meta em risco usa.
 - **Calendário** para corrigir o que a detecção perdeu e marcar férias e folgas, e ver os feriados nacionais; marcações manuais sempre prevalecem.

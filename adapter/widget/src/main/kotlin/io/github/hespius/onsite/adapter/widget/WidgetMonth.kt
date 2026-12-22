@@ -38,7 +38,9 @@ import kotlin.math.floor
 // The mini calendar of the 4x2 widget: seven columns from Monday, a row of weekday letters and one row per week of the month
 // (4 to 6), every row with the same weight, so the tiles take whatever height the panel has. Each day is one box that sets
 // the cell (its weight and the gap between tiles) holding the tile (a box with the fill) around the number. Today's outline and
-// the holiday dot are overlaid on the cell box: a plain day is three views and no deeper than Row > Box > Box > Text.
+// the holiday dot are overlaid on the cell box: a plain day is three views and no deeper than Row > Box > Box > Text. A weekend
+// day without a mark has no tile to hold, so it is only its number, centered by the week's row: a view costs bytes in the
+// RemoteViews, which the launcher receives for every declared size.
 private const val DAYS_IN_WEEK = 7
 private const val MAX_WEEK_ROWS = 6
 
@@ -84,11 +86,12 @@ private fun numberSize(
     step: WidgetStep,
     width: Float,
     letters: Float,
+    lostHeight: Float,
     metrics: DisplayMetrics,
 ): TextUnit {
     val rounding = 2 / metrics.density
     val inset = layoutDp(TODAY_INSET, metrics)
-    val height = squareHeight(step) - 2 * metricsFor(step).verticalPadding.value
+    val height = declaredHeight(step) - 2 * metricsFor(step).verticalPadding.value - lostHeight
     val tileHeight = (height - lineHeight(letters, metrics) - rounding) / MAX_WEEK_ROWS - 2 * inset
     val tileWidth = width / DAYS_IN_WEEK - 2 * inset
     // From Medium up the number also leaves the room under it to the dot of a holiday (the glyph is about 0.6 of its line).
@@ -142,7 +145,8 @@ private fun weeks(month: List<MonthDay>): List<List<MonthDay?>> {
 
 /**
  * The month as a mini calendar filling its box. [today], when it falls in [month], is outlined; a holiday has a dot.
- * [width] is the smallest width the layout guarantees the panel at the declared size; the number size is fitted to it.
+ * [width] is the smallest width the layout guarantees the panel at the declared size, and the declared height less [lostHeight]
+ * is the height; the number size is fitted to them.
  * An empty [month] draws nothing.
  */
 @Composable
@@ -152,24 +156,25 @@ internal fun MonthPanel(
     theme: WidgetTheme,
     step: WidgetStep,
     width: Dp,
+    lostHeight: Dp = 0.dp,
 ) {
     if (month.isEmpty()) return
     val metrics = LocalContext.current.resources.displayMetrics
     val letterSize = metricsFor(step).dayLabel
-    val numberSize = numberSize(step, width.value, letterSize.value, metrics)
+    val numberSize = numberSize(step, width.value, letterSize.value, lostHeight.value, metrics)
     Column(modifier = GlanceModifier.fillMaxSize()) {
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             weekdayLetters().forEach { letter ->
-                WText(letter, theme.muted, letterSize, GlanceModifier.defaultWeight(), align = TextAlign.Center)
+                WText(letter, theme.muted, letterSize, GlanceModifier.defaultWeight(), align = TextAlign.Center, maxLines = Int.MAX_VALUE)
             }
         }
         weeks(month).forEach { week ->
-            Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+            Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 week.forEach { day ->
                     if (day == null) {
                         Spacer(GlanceModifier.defaultWeight().fillMaxHeight())
                     } else {
-                        DayCell(day, day.date == today, theme, numberSize, tileGap(step), GlanceModifier.defaultWeight().fillMaxHeight())
+                        DayCell(day, day.date == today, theme, numberSize, tileGap(step), GlanceModifier.defaultWeight())
                     }
                 }
             }
@@ -184,15 +189,19 @@ private fun DayCell(
     theme: WidgetTheme,
     numberSize: TextUnit,
     gap: Float,
-    modifier: GlanceModifier,
+    modifier: GlanceModifier, // the cell's weight in its row
 ) {
     val look = lookOf(day, theme)
+    if (!isToday && look.fill == null && !day.isHoliday) {
+        WText(day.date.dayOfMonth.toString(), look.text, numberSize, modifier, align = TextAlign.Center, maxLines = Int.MAX_VALUE)
+        return
+    }
     if (!isToday) {
-        Box(modifier = modifier.padding(gap.dp), contentAlignment = Alignment.BottomCenter) { TileWithDot(day, look, numberSize) }
+        Box(modifier = modifier.fillMaxHeight().padding(gap.dp), contentAlignment = cellAlignment(day)) { TileWithDot(day, look, numberSize) }
         return
     }
     // Today's tile is inset from the outline, so the outline shows also on a filled tile: the cell box has no padding.
-    Box(modifier = modifier) {
+    Box(modifier = modifier.fillMaxHeight()) {
         Image(
             provider = ImageProvider(R.drawable.widget_today_outline),
             contentDescription = null,
@@ -200,11 +209,14 @@ private fun DayCell(
             contentScale = ContentScale.FillBounds,
             colorFilter = ColorFilter.tint(theme.onBackground),
         )
-        Box(modifier = GlanceModifier.fillMaxSize().padding(TODAY_INSET.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(modifier = GlanceModifier.fillMaxSize().padding(TODAY_INSET.dp), contentAlignment = cellAlignment(day)) {
             TileWithDot(day, look, numberSize)
         }
     }
 }
+
+/** The tile fills its cell, so only the dot of a holiday needs the cell to align to the bottom (an alignment is bytes in the RemoteViews). */
+private fun cellAlignment(day: MonthDay) = if (day.isHoliday) Alignment.BottomCenter else Alignment.TopStart
 
 /** The tile and, over its lower edge, the dot of a holiday. The box around them aligns to the bottom. */
 @Composable
@@ -239,7 +251,7 @@ private fun DayTile(
             look.text,
             numberSize,
             bold = look.bold,
-            align = TextAlign.Center,
+            maxLines = Int.MAX_VALUE,
             struck = look.struck,
             underlined = look.underlined,
         )

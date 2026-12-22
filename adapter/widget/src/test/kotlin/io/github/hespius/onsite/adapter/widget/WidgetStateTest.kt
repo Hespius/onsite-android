@@ -1,7 +1,11 @@
 package io.github.hespius.onsite.adapter.widget
 
 import android.content.Context
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.glance.testing.unit.hasText
+import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.test.core.app.ApplicationProvider
 import io.github.hespius.onsite.domain.model.Appearance
 import io.github.hespius.onsite.domain.model.Cadence
@@ -14,6 +18,7 @@ import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.model.ThemeMode
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,9 +89,61 @@ class WidgetStateTest {
         state.lastVisit shouldBe LocalDate.of(2026, 12, 16)
         state.remainingWorkdays shouldBe 8
         state.lastWeek.map { it.date.dayOfMonth to it.visited } shouldBe listOf(14 to false, 15 to false, 16 to true, 17 to false, 18 to false)
-        state.previousPeriods.map { Triple(it.periodStart, it.attended, it.target) } shouldBe
-            listOf(Triple(LocalDate.of(2026, 11, 1), 9, 8), Triple(LocalDate.of(2026, 10, 1), 7, 8))
-        state.previousPeriods.map { it.cadence } shouldBe listOf(Cadence.MONTHLY, Cadence.MONTHLY)
+    }
+
+    // --- M5: the previous periods leave the widget ---
+
+    @Test
+    fun theWidgetStateNoLongerCarriesThePreviousPeriodsEvenWhenTheSnapshotHasThem() {
+        // The snapshot still has them (the app's screens use them); the widget copies and stores none.
+        (richSnapshot.previousPeriods.size) shouldBe 2
+        WidgetState::class.java.declaredFields.map { it.name } shouldNotContain "previousPeriods"
+        WidgetState::class.java.declaredMethods.map { it.name } shouldNotContain "getPreviousPeriods"
+        WidgetStateStore(context).save(WidgetState.from(richSnapshot))
+        context.getSharedPreferences("onsite_widget", Context.MODE_PRIVATE).all.keys shouldNotContain "previous_periods"
+    }
+
+    @Test
+    fun theWidgetPeriodResultTypeAndTheTextsOfThePreviousPeriodsAreGone() {
+        runCatching { Class.forName("io.github.hespius.onsite.adapter.widget.WidgetPeriodResult") }.isFailure shouldBe true
+        WidgetTexts::class.java.declaredMethods.map { it.name } shouldNotContain "getPreviousPeriods"
+    }
+
+    @Test
+    fun aStateSavedWithThePreviousPeriodsKeyStillLoadsAndDrawsWithoutTheMonth() {
+        // Written by an earlier version: it has the previous_periods key and no month.
+        prefs().edit(commit = true) {
+            clear()
+            putString("period_start", "2026-12-01")
+            putString("cadence", "MONTHLY")
+            putInt("attended", 5)
+            putInt("target", 8)
+            putInt("attended_this_month", 5)
+            putString("last_visit", "2026-12-16")
+            putInt("remaining_workdays", 8)
+            putString("last_week", "2026-12-14|0;2026-12-15|0;2026-12-16|1;2026-12-17|0;2026-12-18|0")
+            putString("previous_periods", "2026-11-01|MONTHLY|9|8;2026-10-01|MONTHLY|7|8")
+        }
+
+        val state = WidgetStateStore(context).load()!!
+
+        state.attended shouldBe 5
+        state.target shouldBe 8
+        state.lastWeek.size shouldBe 5
+        state.month shouldBe emptyList()
+        state.today shouldBe null
+        listOf(WidgetSizes.LargeCompact, DpSize(320.dp, 160.dp), WidgetSizes.Large, DpSize(320.dp, 300.dp)).forEach { size ->
+            runWidgetTest {
+                setContext(context)
+                setAppWidgetSize(size)
+                provideComposable { WidgetContent(state) }
+                onNode(hasTextEqualTo("December")).assertExists()
+                onNode(hasTextEqualTo("5")).assertExists()
+                onNode(hasText("November")).assertDoesNotExist()
+                onNode(hasText("October")).assertDoesNotExist()
+                onNode(hasTextEqualTo("31")).assertDoesNotExist()
+            }
+        }
     }
 
     @Test
@@ -189,7 +246,7 @@ class WidgetStateTest {
         state.lastVisit shouldBe null
         state.remainingWorkdays shouldBe 0
         state.lastWeek shouldBe emptyList()
-        state.previousPeriods shouldBe emptyList()
+        state.month shouldBe emptyList()
         state.canDetect shouldBe true
         state.appearance shouldBe Appearance.DEFAULT
     }
