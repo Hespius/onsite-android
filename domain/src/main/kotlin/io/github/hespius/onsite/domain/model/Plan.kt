@@ -1,6 +1,6 @@
 package io.github.hespius.onsite.domain.model
 
-/** The edition of the app the user has: the standard one or the paid pro one. */
+/** Which set of features the user has. */
 enum class Plan {
     STANDARD,
     PRO,

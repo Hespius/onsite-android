@@ -45,11 +45,13 @@ The app uses a hexagonal (ports and adapters) architecture. Gradle modules separ
   - `port/input/` holds the use case interfaces, and `usecase/` their `*Service` implementations.
   - `port/output/` holds the interfaces that adapters implement.
   - `service/ProgressService` recalculates progress and publishes it. Use cases that change data call it.
-- `:adapter:*` modules (`persistence` with Room, `location` with geofencing, `widget` with Glance, `notification`) implement output ports. They may import only domain ports and models, never `usecase`/`service`, and never another adapter. Every output port must have an adapter implementation.
+- `:adapter:*` modules (`persistence` with Room, `location` with geofencing, `widget` with Glance, `notification`, `plan`) implement output ports. They may import only domain ports and models, never `usecase`/`service`, and never another adapter. Every output port must have an adapter implementation.
 - `:app` is the composition root and the Compose UI. The UI may use only **input ports**, never use cases, output ports or persistence.
 - `build-logic/convention` holds the convention plugins (`onsite.jvm.library`, `onsite.android.library`, compose, application). They set the SDK and Java 17 levels and apply ktlint and detekt to every module. Dependency versions are in `gradle/libs.versions.toml`.
 
-Wiring: `app/.../di/AppModule.kt` is the only place where ports meet adapters. Domain services are built **by hand** in `@Provides` methods, so a new use case or a constructor change requires editing this file. Classes that Android instantiates (geofence broadcast receivers, WorkManager workers) cannot use constructor injection. They get input ports through Hilt `@EntryPoint`s instead (`LocationEntryPoint` in `:adapter:location`, `WorkEntryPoint` in `app/.../work/DailyWork.kt`).
+Wiring: `app/.../di/AppModule.kt` is the only place where ports meet adapters, except `PlanSource`: it is bound in `app/src/debug` and `app/src/release` (`PlanSourceModule`). Domain services are built **by hand** in `@Provides` methods, so a new use case or a constructor change requires editing this file. Classes that Android instantiates (geofence broadcast receivers, WorkManager workers) cannot use constructor injection. They get input ports through Hilt `@EntryPoint`s instead (`LocationEntryPoint` in `:adapter:location`, `WorkEntryPoint` in `app/.../work/DailyWork.kt`).
+
+Plans: the app has a standard plan and a Pro plan, and the domain enforces the gate (ADR 0010). A new Pro feature adds a `ProFeature` entry, its gate in the use case and its text on the Pro screen. In debug builds, switch plans with the second launcher icon, "Onsite plan" (the default is Pro); release builds are always Pro.
 
 Main flows:
 - A geofence transition reaches the receiver in `:adapter:location`, which calls `RecordOfficeTransition`. That stores a `PresenceSession`. `DailyPresencePolicy` sums the day's sessions, and the day becomes a visit at 60 minutes. Then `ProgressService` publishes a `ProgressSnapshot`, which `GlanceProgressPublisher` turns into a widget redraw.
