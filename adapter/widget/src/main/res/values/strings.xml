@@ -9,6 +9,7 @@
     <string name="widget_of_target">of %1$d</string>
     <string name="widget_set_goal">Set goal →</string>
     <string name="widget_last_visit">Last visit: %1$s</string>
+    <string name="widget_last_visit_short">Last: %1$s</string>
     <string name="widget_last_week">Last week</string>
     <string name="widget_detection_stopped">Detection stopped</string>
     <string name="widget_detection_hint">Visits are not being counted. Tap to fix.</string>

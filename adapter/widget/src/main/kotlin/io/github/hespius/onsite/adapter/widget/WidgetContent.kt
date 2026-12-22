@@ -66,13 +66,13 @@ internal fun WidgetContent(
             if (state == null || texts == null) {
                 OpenApp(context.getString(R.string.widget_open_app), theme)
             } else {
-                val compact = isCompact(size)
+                val step = stepFor(size)
                 when (layoutFor(size)) {
                     WidgetLayout.Ring -> RingLayout(state, texts, theme)
                     WidgetLayout.Wide -> WideLayout(state, texts, theme)
                     WidgetLayout.Strip -> StripLayout(state, texts, theme)
-                    WidgetLayout.Square -> SquareLayout(state, texts, theme, compact)
-                    WidgetLayout.Large -> LargeLayout(state, texts, theme, compact)
+                    WidgetLayout.Square -> SquareLayout(state, texts, theme, step)
+                    WidgetLayout.Large -> LargeLayout(state, texts, theme, step)
                 }
             }
         }

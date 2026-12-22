@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -18,13 +17,10 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.size
-import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -57,31 +53,80 @@ private fun filledSegments(
     segments: Int,
 ) = (attended.toFloat() / target * segments).roundToInt().coerceIn(0, segments)
 
-/** One block per visit still to make, filled for the visits made. */
+/**
+ * One block per visit of the target (at most [MAX_SEGMENTS]), filled for the visits made. Glance keeps only the first
+ * 10 children of a Row, so the blocks are not views: two alpha-mask bitmaps (the filled blocks and the remaining ones)
+ * are stretched over the bar and tinted with the theme's accent and track, which still follow a system dark switch
+ * without a redraw.
+ */
 @Composable
 internal fun SegmentBar(
     attended: Int,
     target: Int,
     theme: WidgetTheme,
-    modifier: GlanceModifier = GlanceModifier,
-    thickness: Dp = 8.dp,
-    gap: Dp = 4.dp,
+    thickness: Dp,
 ) {
     if (target <= 0) return
     val segments = target.coerceAtMost(MAX_SEGMENTS)
     val filled = filledSegments(attended, target, segments)
-    Row(modifier = modifier.fillMaxWidth().height(thickness)) {
-        repeat(segments) { index ->
-            if (index > 0) Spacer(GlanceModifier.width(gap))
-            Box(
-                modifier =
-                    GlanceModifier
-                        .defaultWeight()
-                        .height(thickness)
-                        .cornerRadius(2.dp)
-                        .background(if (index < filled) theme.accent else theme.track),
-            ) {}
+    Box(modifier = GlanceModifier.fillMaxWidth().height(thickness)) {
+        if (filled < segments) BarMask(BarMasks.get(segments, filled, segments), theme.track)
+        if (filled > 0) BarMask(BarMasks.get(segments, 0, filled), theme.accent)
+    }
+}
+
+@Composable
+private fun BarMask(
+    mask: Bitmap,
+    color: ColorProvider,
+) = Image(
+    provider = ImageProvider(mask),
+    contentDescription = null,
+    modifier = GlanceModifier.fillMaxSize(),
+    contentScale = ContentScale.FillBounds,
+    colorFilter = ColorFilter.tint(color),
+)
+
+/**
+ * The bar masks, all [BAR_WIDTH_PX] x [BAR_HEIGHT_PX] (about 30 KB each) whatever the target, so the gap and the corner
+ * radius stay the same share of the bar for 1 to 16 blocks. Bars of the same target share their bitmaps, across every
+ * declared size, so the RemoteViews carry each of them once; the cache holds the most recent few.
+ */
+internal object BarMasks {
+    private const val BAR_WIDTH_PX = 480
+    private const val BAR_HEIGHT_PX = 16
+    private const val GAP_PX = 8f
+    private const val RADIUS_PX = 3f
+    private const val MAX_CACHED = 8
+
+    private val cache =
+        object : LinkedHashMap<Triple<Int, Int, Int>, Bitmap>(MAX_CACHED, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Triple<Int, Int, Int>, Bitmap>) = size > MAX_CACHED
         }
+
+    /** White blocks [from] until [until] of [segments] equal blocks on a transparent bitmap. */
+    @Synchronized
+    fun get(
+        segments: Int,
+        from: Int,
+        until: Int,
+    ): Bitmap = cache.getOrPut(Triple(segments, from, until)) { draw(segments, from, until) }
+
+    private fun draw(
+        segments: Int,
+        from: Int,
+        until: Int,
+    ): Bitmap {
+        val bitmap = Bitmap.createBitmap(BAR_WIDTH_PX, BAR_HEIGHT_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+        val block = (BAR_WIDTH_PX - (segments - 1) * GAP_PX) / segments
+        val radius = minOf(RADIUS_PX, block / 2)
+        for (index in from until until) {
+            val left = index * (block + GAP_PX)
+            canvas.drawRoundRect(RectF(left, 0f, left + block, BAR_HEIGHT_PX.toFloat()), radius, radius, paint)
+        }
+        return bitmap
     }
 }
 
@@ -152,15 +197,18 @@ internal fun ringBitmap(
 
 /** The Onsite symbol on an accent chip. */
 @Composable
-internal fun SymbolBadge(theme: WidgetTheme) {
+internal fun SymbolBadge(
+    theme: WidgetTheme,
+    size: Dp,
+) {
     Box(
-        modifier = GlanceModifier.size(26.dp).cornerRadius(8.dp).background(theme.accent),
+        modifier = GlanceModifier.size(size).cornerRadius(size / 3).background(theme.accent),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             provider = ImageProvider(R.drawable.widget_symbol),
             contentDescription = null,
-            modifier = GlanceModifier.size(18.dp),
+            modifier = GlanceModifier.size(size * 0.7f),
             colorFilter = ColorFilter.tint(theme.background),
         )
     }
