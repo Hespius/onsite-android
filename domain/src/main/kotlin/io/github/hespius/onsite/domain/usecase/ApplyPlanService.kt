@@ -23,7 +23,14 @@ class ApplyPlanService(
     }
 
     // A failure is dropped: the next plan change tries again, and the other publication and the collection go on.
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private suspend fun attempt(block: suspend () -> Unit) {
-        runCatching { block() }.onFailure { if (it is CancellationException) throw it }
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // dropped on purpose
+        }
     }
 }
