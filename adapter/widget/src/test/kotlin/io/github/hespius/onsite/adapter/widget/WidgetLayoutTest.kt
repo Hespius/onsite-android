@@ -142,6 +142,25 @@ class WidgetLayoutTest {
         }
 
     @Test
+    fun aMetGoalSaysGoalMetAtEveryStepOfTheSquare() {
+        val squares = listOf(WidgetSizes.SquareCompact, WidgetSizes.SquareMedium, WidgetSizes.Square, WidgetSizes.SquareTall)
+        listOf(8, 9).forEach { attended ->
+            squares.forEach { size ->
+                render(month.copy(attended = attended, target = 8, remainingWorkdays = 0), size) {
+                    shows("$attended", "of 8", "Goal met")
+                    hidden("to go")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aMetGoalOnTheLargeLayoutAtTheCompactStepStillSaysGoalMet() =
+        render(month.copy(attended = 8, target = 8, remainingWorkdays = 0), WidgetSizes.LargeCompact) {
+            shows("8", "of 8", "Goal met")
+        }
+
+    @Test
     fun withoutAGoalTheWidgetCountsVisitsAndInvitesToSetOne() =
         render(month.copy(target = null), WidgetSizes.Square) {
             shows("5", "visits this month", "Set goal →")

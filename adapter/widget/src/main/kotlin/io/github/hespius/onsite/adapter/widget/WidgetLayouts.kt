@@ -1,5 +1,6 @@
 package io.github.hespius.onsite.adapter.widget
 
+import android.util.DisplayMetrics
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -20,7 +21,6 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.text.TextAlign
-import io.github.hespius.onsite.domain.model.Cadence
 
 // Every layout has to fit the declared size it is rendered for (WidgetSizes): 57x51, 130x51, 276x51 and the
 // square and large ones at 117, 160, 220 and 300 high (the steps; a Samsung 4x2 measured 334-358 x 173-185 dp is
@@ -31,7 +31,7 @@ private const val RING_BADGE = 14
 private const val STRIP_BADGE = 16
 private const val DIGIT_WIDTH = 0.6f
 private const val TEXT_WIDTH = 0.52f
-private const val COUNT_GAP = 6f
+internal const val COUNT_GAP = 6f
 private const val MIN_COUNT = 24f
 private const val LARGE_DIVIDER = 1f
 private const val LARGE_PANEL_GAP = 8f
@@ -39,8 +39,6 @@ private const val LARGE_SIDE_PADDING = 14f
 private const val COMPACT_LARGE_SIDE_PADDING = 12f
 private const val COMPACT_SQUARE_SIDE_PADDING = 10f
 private const val SQUARE_SIDE_PADDING = 12f
-private const val ABOVE_BAR_COMPACT = 4f
-private const val ABOVE_BAR_FACTOR = 1.25f
 private const val MAX_PREVIOUS_PERIODS = 3
 
 /** The Square sides: 12 dp from Medium up, which is as little as a two-digit count with its "of N" needs at font scale 1.3. */
@@ -56,6 +54,20 @@ internal fun largeBodyWidth(
     val inner = WidgetSizes.Large.width.value - 2 * largePadding(step).value
     return if (withWeek) (inner - LARGE_DIVIDER - 2 * LARGE_PANEL_GAP) / 2 else inner
 }
+
+/** The Square's own count (the Large layout keeps [metricsFor]'s): bigger, as the Square has no week panel beside it. */
+internal fun squareCount(step: WidgetStep): TextUnit =
+    when (step) {
+        WidgetStep.Compact -> SQUARE_COUNT_COMPACT
+        WidgetStep.Medium -> SQUARE_COUNT_MEDIUM
+        WidgetStep.Regular -> SQUARE_COUNT_REGULAR
+        WidgetStep.Tall -> SQUARE_COUNT_TALL
+    }.sp
+
+private const val SQUARE_COUNT_COMPACT = 34
+private const val SQUARE_COUNT_MEDIUM = 52
+private const val SQUARE_COUNT_REGULAR = 64
+private const val SQUARE_COUNT_TALL = 80
 
 /** The width of the Square's count block at the declared box. */
 private fun squareBodyWidth(step: WidgetStep) = WidgetSizes.Square.width.value - 2 * squarePadding(step).value
@@ -217,6 +229,37 @@ internal fun LargeLayout(
     }
 }
 
+@Composable
+private fun TitleRow(
+    state: WidgetState,
+    texts: WidgetTexts,
+    theme: WidgetTheme,
+    step: WidgetStep,
+    plan: SquarePlan?,
+) {
+    val m = metricsFor(step)
+    val warning = !state.canDetect
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        when {
+            plan == null && warning -> {
+                WarningBadge(theme, m.title.value.dp * BADGE_FACTOR, m.title)
+                Spacer(GlanceModifier.width(WARNING_GAP.dp))
+                WText(texts.detectionStopped, theme.accent, m.title, GlanceModifier.defaultWeight(), bold = true)
+            }
+            plan == null -> WText(texts.periodTitle, theme.muted, m.title, GlanceModifier.defaultWeight(), bold = state.isGoalMet)
+            warning -> {
+                WarningBadge(theme, plan.title.badge.dp, plan.title.mark)
+                Spacer(GlanceModifier.width(WARNING_GAP.dp))
+                WText(texts.detectionStopped, theme.accent, plan.title.size, GlanceModifier.defaultWeight(), bold = true, maxLines = 2)
+            }
+            else -> {
+                WText(texts.periodTitle, theme.muted, plan.title.size, GlanceModifier.defaultWeight(), bold = state.isGoalMet)
+                if (plan.title.badge > 0f) SymbolBadge(theme, plan.title.badge.dp)
+            }
+        }
+    }
+}
+
 /** The 2x2 content, which the 4x2 widget reuses on its left half. */
 @Composable
 private fun StateBody(
@@ -229,38 +272,34 @@ private fun StateBody(
 ) = Column(modifier = GlanceModifier.fillMaxSize()) {
     val m = metricsFor(step)
     val warning = !state.canDetect
-    val badge = m.title.value.dp * 1.9f
-    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (warning) {
-            WarningBadge(theme, badge, m.title)
-            Spacer(GlanceModifier.width(6.dp))
-            WText(texts.detectionStopped, theme.accent, m.title, GlanceModifier.defaultWeight(), bold = true)
-        } else {
-            WText(texts.periodTitle, theme.muted, m.title, GlanceModifier.defaultWeight(), bold = state.isGoalMet)
-            if (!large && step != WidgetStep.Compact) SymbolBadge(theme, badge)
-        }
-    }
+    val scale = fontScale()
+    val metrics = LocalContext.current.resources.displayMetrics
+    // The Large layout keeps its own sizes (fittedCount); only the Square is planned against its height and measured texts.
+    val plan = if (large) null else squarePlan(state, texts, step, width, metrics)
+    TitleRow(state, texts, theme, step, plan)
     Spacer(GlanceModifier.defaultWeight())
     if (state.target == null && !warning) {
-        WText(texts.attended, theme.accent, m.count, bold = true)
-        WText(texts.visitsThisMonth, theme.onBackground, m.footer)
+        WText(texts.attended, theme.accent, plan?.count ?: m.count, bold = true)
+        WText(texts.visitsThisMonth, theme.onBackground, if (plan == null) m.footer else fitSp(texts.visitsThisMonth, m.footer, false, width, metrics))
     } else {
         Row(verticalAlignment = Alignment.Bottom) {
             val base = if (warning && step != WidgetStep.Compact) m.count * 0.8f else m.count
-            val countSize = fittedCount(base, texts.attended.length, texts.ofTarget, ofTargetSize(step).value, width, fontScale())
+            val countSize = plan?.count ?: fittedCount(base, texts.attended.length, texts.ofTarget, ofTargetSize(step).value, width, scale)
             WText(texts.attended, if (warning) theme.onBackground else theme.accent, countSize, bold = true)
             texts.ofTarget?.let {
                 Spacer(GlanceModifier.width(COUNT_GAP.dp))
                 WText(it, theme.onBackground, ofTargetSize(step))
             }
         }
-        if (!warning && !state.isGoalMet) {
-            Spacer(GlanceModifier.height(if (step == WidgetStep.Compact) ABOVE_BAR_COMPACT.dp else m.segmentThickness * ABOVE_BAR_FACTOR))
+        // The Large layout shows no bar once the goal is met (task M5 changes that); the Square keeps it.
+        if (!warning && (!state.isGoalMet || plan != null)) {
+            val gap = plan?.barGap ?: if (step == WidgetStep.Compact) ABOVE_BAR_COMPACT else m.segmentThickness.value * ABOVE_BAR_FACTOR
+            Spacer(GlanceModifier.height(gap.dp))
             SegmentBar(state.attended, state.target ?: 0, theme, m.segmentThickness)
         }
     }
     Spacer(GlanceModifier.defaultWeight())
-    Footer(state, texts, theme, large, step)
+    Footer(state, texts, theme, step, plan?.width ?: width, metrics, plan)
 }
 
 @Composable
@@ -268,39 +307,51 @@ private fun Footer(
     state: WidgetState,
     texts: WidgetTexts,
     theme: WidgetTheme,
-    large: Boolean,
     step: WidgetStep,
+    width: Float,
+    metrics: DisplayMetrics,
+    plan: SquarePlan?,
 ) = Column {
     val m = metricsFor(step)
-    val roomy = step == WidgetStep.Regular || step == WidgetStep.Tall
+    val large = plan == null
+
+    /** [size], or the size at which [text] fits one line of the Square (the Large layout is left as it was). */
+    fun sized(
+        text: String,
+        size: TextUnit,
+        bold: Boolean = false,
+        reserved: Float = 0f,
+    ) = if (large) size else fitSp(text, size, bold, width, metrics, reserved)
     when {
         !state.canDetect ->
-            if (roomy) {
-                WText(texts.detectionHint, theme.onBackground, m.footer, maxLines = 3)
+            if (plan?.longHint ?: hasRoomForHint(step)) {
+                WText(texts.detectionHint, theme.onBackground, plan?.hintSize ?: m.footer, maxLines = 3)
             } else {
-                WText(texts.detectionHintShort, theme.onBackground, m.footer)
+                WText(texts.detectionHintShort, theme.onBackground, sized(texts.detectionHintShort, m.footer))
             }
         state.target == null -> {
-            WText(texts.setGoal, theme.accent, m.footer, bold = true)
-            if (step != WidgetStep.Compact && !large) texts.lastVisitShort?.let { WText(it, theme.muted, secondarySize(m, step)) }
+            WText(texts.setGoal, theme.accent, sized(texts.setGoal, m.footer, true), bold = true)
+            plan?.secondary?.let { WText(it, theme.muted, sized(it, secondarySize(m, step))) }
         }
-        state.isGoalMet ->
+        state.isGoalMet -> {
+            val metSize = m.footer * MET_FOOTER_FACTOR
+            val size = sized("✓${texts.goalMet}", metSize, true, COUNT_GAP)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WText("✓", theme.onBackground, m.footer * 1.1f, bold = true)
-                Spacer(GlanceModifier.width(6.dp))
-                WText(texts.goalMet, theme.onBackground, m.footer * 1.1f, bold = true)
+                WText("✓", theme.onBackground, size, bold = true)
+                Spacer(GlanceModifier.width(COUNT_GAP.dp))
+                WText(texts.goalMet, theme.onBackground, size, bold = true)
             }
+        }
         large -> texts.summary?.let { WText(it, theme.onBackground, (m.footer.value - 1).sp, bold = true, maxLines = 2) }
         else -> {
-            texts.remaining?.let { WText(it, theme.onBackground, m.footer, bold = true) }
-            val secondary = if (state.cadence == Cadence.WEEKLY) texts.monthTotal else texts.lastVisitShort
-            secondary?.let { WText(it, theme.muted, secondarySize(m, step)) }
+            texts.remaining?.let { WText(it, theme.onBackground, sized(it, m.footer, true), bold = true) }
+            plan?.secondary?.let { WText(it, theme.muted, sized(it, secondarySize(m, step))) }
         }
     }
 }
 
 /** The secondary lines (last visit, month total): a point under `small` from Medium up, so they fit the Square's width. */
-private fun secondarySize(
+internal fun secondarySize(
     m: WidgetMetrics,
     step: WidgetStep,
 ) = if (step == WidgetStep.Compact) m.small else (m.small.value - 1).sp
