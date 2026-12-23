@@ -3,6 +3,9 @@
     <string name="calendar_previous">Previous month</string>
     <string name="calendar_next">Next month</string>
     <string name="calendar_mark_vacation">Mark vacation</string>
+    <string name="calendar_report">Monthly report</string>
+    <string name="calendar_report_pro_badge">Pro</string>
+    <string name="calendar_report_locked_description">%1$s, part of Onsite Pro</string>
     <string name="calendar_legend_auto">Detected</string>
     <string name="calendar_legend_manual">Added by hand</string>
     <string name="calendar_legend_vacation">Vacation</string>

@@ -12,11 +12,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import io.github.hespius.onsite.ui.report.ReportViewModel
 import io.github.hespius.onsite.ui.theme.OnsiteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.YearMonth
 
 /**
  * Target API (implementer creates), package io.github.hespius.onsite.ui, file OnsiteNavHost.kt:
@@ -46,6 +49,11 @@ import org.robolectric.annotation.Config
  *    over Home. Settings onOpenX push Routes.X over Settings.
  *  - T6: OnsiteScreens.settings gains `onOpenPro` after onOpenDetection (before modifier) and a new member
  *    `pro: (onBack: () -> Unit) -> Unit`; Routes.PRO = "settings/pro"; Settings onOpenPro pushes Routes.PRO over Settings.
+ *  - R10: OnsiteScreens.calendar: (onOpenReport: (YearMonth) -> Unit, onOpenPro: () -> Unit, modifier: Modifier) -> Unit and a new
+ *    member `report: (month: String, onBack: () -> Unit, onOpenPro: () -> Unit) -> Unit`. Routes.REPORT = "calendar/report/{month}",
+ *    Routes.report(month: YearMonth) = "calendar/report/yyyy-MM". Calendar onOpenReport(month) pushes Routes.report(month) over the
+ *    Calendar tab (no pill); Calendar onOpenPro pushes Routes.PRO; Report onOpenPro pushes Routes.PRO over the report. The month
+ *    argument is the SavedStateHandle entry ReportViewModel.MONTH_ARG of the destination's back stack entry.
  *  - `fun NavHostController.openDeepLink(route: String)`: Settings tab selected, then route pushed on top of it.
  *  - `fun detectionAtRisk(health: DetectionHealth?): Boolean` (see DeepLinksTest). Routes/DeepLinks in OnsiteRoutes.kt.
  */
@@ -60,6 +68,10 @@ class OnsiteNavigationTest {
     private var goalsBack: () -> Unit = {}
     private var detectionBack: () -> Unit = {}
     private var proBack: () -> Unit = {}
+    private var calendarOpenReport: (YearMonth) -> Unit = {}
+    private var reportBack: () -> Unit = {}
+    private var reportOpenPro: () -> Unit = {}
+    private var reportMonthSeen: String? = null
 
     private fun label(
         tag: String,
@@ -81,10 +93,17 @@ class OnsiteNavigationTest {
             home = { goals, settings, detection, office ->
                 label("screen_home", "goals" to goals, "settings" to settings, "detection" to detection, "office" to office)()
             },
-            calendar = { _ ->
+            calendar = { onOpenReport, onOpenPro, _ ->
                 var counter by rememberSaveable { mutableIntStateOf(0) }
+                calendarOpenReport = onOpenReport
                 Column(Modifier.testTag("screen_calendar")) {
                     Text("count=$counter", Modifier.testTag("calendar_counter").clickable { counter++ })
+                    // The month shown is December 2026 minus the counter, so a test can tell which month was open.
+                    Text(
+                        "report",
+                        Modifier.testTag("calendar_open_report").clickable { onOpenReport(YearMonth.of(2026, 12).minusMonths(counter.toLong())) },
+                    )
+                    Text("pro", Modifier.testTag("calendar_open_pro").clickable { onOpenPro() })
                 }
             },
             settings = { office, goals, notifications, appearance, privacy, detection, pro, _ ->
@@ -121,6 +140,16 @@ class OnsiteNavigationTest {
             pro = { onBack ->
                 proBack = onBack
                 label("screen_pro", "back" to onBack)()
+            },
+            report = { month, onBack, onOpenPro ->
+                reportMonthSeen = month
+                reportBack = onBack
+                reportOpenPro = onOpenPro
+                Column(Modifier.testTag("screen_report")) {
+                    Text(month, Modifier.testTag("report_month_arg"))
+                    Text("back", Modifier.testTag("screen_report.back").clickable { onBack() })
+                    Text("pro", Modifier.testTag("screen_report.pro").clickable { onOpenPro() })
+                }
             },
         )
 
@@ -470,5 +499,236 @@ class OnsiteNavigationTest {
         tap("screen_appearance.back")
 
         assertEquals(Routes.SETTINGS, currentRoute())
+    }
+
+    // ---- R10: the monthly report, pushed over the Calendar tab ----
+
+    private val december = YearMonth.of(2026, 12)
+
+    private fun openCalendar() {
+        show()
+        tap("nav_calendar")
+    }
+
+    private fun stackTail(count: Int) = backStackRoutes().filterNotNull().takeLast(count)
+
+    private fun reportArgument(): String? {
+        var arg: String? = null
+        composeRule.runOnUiThread { arg = nav.currentBackStackEntry?.savedStateHandle?.get<String>(ReportViewModel.MONTH_ARG) }
+        return arg
+    }
+
+    @Test
+    fun theReportRouteTakesTheMonthAsAnArgumentUnderTheCalendar() {
+        assertEquals("calendar/report/{month}", Routes.REPORT)
+        assertEquals("calendar/report/2026-03", Routes.report(YearMonth.of(2026, 3)))
+        assertEquals("calendar/report/2026-12", Routes.report(december))
+    }
+
+    @Test
+    fun theCalendarOpensTheReportOverTheCalendarTab() {
+        openCalendar()
+
+        tap("calendar_open_report")
+
+        composeRule.onNodeWithTag("screen_report").assertIsDisplayed()
+        assertEquals(Routes.REPORT, currentRoute())
+        assertEquals(listOf(Routes.CALENDAR, Routes.REPORT), stackTail(2))
+    }
+
+    @Test
+    fun theReportGetsTheMonthShownInItsSlotAndInItsSavedStateHandle() {
+        openCalendar()
+        tap("calendar_counter")
+        tap("calendar_counter")
+
+        tap("calendar_open_report")
+
+        composeRule.onNodeWithTag("report_month_arg").assertTextEquals("2026-10")
+        assertEquals("2026-10", reportMonthSeen)
+        assertEquals("2026-10", reportArgument())
+    }
+
+    @Test
+    fun thePillIsHiddenOnTheReport() {
+        openCalendar()
+        composeRule.onNodeWithTag("nav_calendar").assertIsDisplayed()
+
+        tap("calendar_open_report")
+
+        composeRule.onNodeWithTag("nav_calendar").assertDoesNotExist()
+        composeRule.onNodeWithTag("nav_settings").assertDoesNotExist()
+        composeRule.onNodeWithTag("nav_home").assertDoesNotExist()
+    }
+
+    @Test
+    fun backFromTheReportReturnsToTheCalendarOnTheSameMonth() {
+        openCalendar()
+        tap("calendar_counter")
+        tap("calendar_counter")
+        tap("calendar_open_report")
+
+        tap("screen_report.back")
+
+        assertEquals(Routes.CALENDAR, currentRoute())
+        composeRule.onNodeWithTag("screen_calendar").assertIsDisplayed()
+        composeRule.onNodeWithTag("calendar_counter").assertTextEquals("count=2")
+        composeRule.onNodeWithTag("nav_calendar").assertIsDisplayed()
+        tap("calendar_open_report")
+        composeRule.onNodeWithTag("report_month_arg").assertTextEquals("2026-10")
+    }
+
+    @Test
+    fun backFromTheReportOpenedAgainAfterAnotherMonthShowsThatMonth() {
+        openCalendar()
+        tap("calendar_open_report")
+        tap("screen_report.back")
+        tap("calendar_counter")
+
+        tap("calendar_open_report")
+
+        composeRule.onNodeWithTag("report_month_arg").assertTextEquals("2026-11")
+        assertEquals("2026-11", reportArgument())
+        assertEquals(1, backStackRoutes().count { it == Routes.REPORT })
+    }
+
+    @Test
+    fun openingTheReportTwiceInTheSameFramePushesItOnce() {
+        openCalendar()
+
+        composeRule.runOnUiThread {
+            calendarOpenReport(december)
+            calendarOpenReport(december)
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(1, backStackRoutes().count { it == Routes.REPORT })
+        assertEquals(listOf(Routes.CALENDAR, Routes.REPORT), stackTail(2))
+    }
+
+    @Test
+    fun aSecondTapForAnotherMonthInTheSameFrameKeepsTheFirstMonth() {
+        openCalendar()
+
+        composeRule.runOnUiThread {
+            calendarOpenReport(december)
+            calendarOpenReport(YearMonth.of(2026, 11))
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(1, backStackRoutes().count { it == Routes.REPORT })
+        assertEquals("2026-12", reportArgument())
+        composeRule.onNodeWithTag("report_month_arg").assertTextEquals("2026-12")
+    }
+
+    @Test
+    fun doubleBackFromTheReportStaysOnTheCalendar() {
+        openCalendar()
+        tap("calendar_open_report")
+
+        composeRule.runOnUiThread {
+            reportBack()
+            reportBack()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(Routes.CALENDAR, currentRoute())
+        composeRule.onNodeWithTag("screen_calendar").assertIsDisplayed()
+    }
+
+    @Test
+    fun theReportOpensProOverItselfAndBackReturnsToTheReportOnTheSameMonth() {
+        openCalendar()
+        tap("calendar_counter")
+        tap("calendar_open_report")
+
+        tap("screen_report.pro")
+
+        composeRule.onNodeWithTag("screen_pro").assertIsDisplayed()
+        assertEquals(listOf(Routes.CALENDAR, Routes.REPORT, Routes.PRO), stackTail(3))
+        composeRule.onNodeWithTag("nav_calendar").assertDoesNotExist()
+
+        tap("screen_pro.back")
+
+        assertEquals(Routes.REPORT, currentRoute())
+        composeRule.onNodeWithTag("report_month_arg").assertTextEquals("2026-11")
+        assertEquals("2026-11", reportArgument())
+
+        tap("screen_report.back")
+
+        assertEquals(Routes.CALENDAR, currentRoute())
+        composeRule.onNodeWithTag("calendar_counter").assertTextEquals("count=1")
+    }
+
+    @Test
+    fun openingProTwiceFromTheReportPushesItOnce() {
+        openCalendar()
+        tap("calendar_open_report")
+
+        composeRule.runOnUiThread {
+            reportOpenPro()
+            reportOpenPro()
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(1, backStackRoutes().count { it == Routes.PRO })
+        assertEquals(listOf(Routes.CALENDAR, Routes.REPORT, Routes.PRO), stackTail(3))
+    }
+
+    @Test
+    fun theCalendarOpensProOverItselfAndBackReturnsToTheCalendar() {
+        openCalendar()
+        tap("calendar_counter")
+
+        tap("calendar_open_pro")
+
+        composeRule.onNodeWithTag("screen_pro").assertIsDisplayed()
+        assertEquals(listOf(Routes.CALENDAR, Routes.PRO), stackTail(2))
+        composeRule.onNodeWithTag("nav_calendar").assertDoesNotExist()
+
+        tap("screen_pro.back")
+
+        assertEquals(Routes.CALENDAR, currentRoute())
+        composeRule.onNodeWithTag("calendar_counter").assertTextEquals("count=1")
+        composeRule.onNodeWithTag("nav_calendar").assertIsDisplayed()
+    }
+
+    @Test
+    fun theTabsStillWorkAfterTheReportWasOpenedAndClosed() {
+        openCalendar()
+        tap("calendar_open_report")
+        tap("screen_report.back")
+
+        tap("nav_settings")
+        composeRule.onNodeWithTag("screen_settings").assertIsDisplayed()
+        tap("nav_calendar")
+
+        composeRule.onNodeWithTag("screen_calendar").assertIsDisplayed()
+        assertEquals(Routes.CALENDAR, currentRoute())
+    }
+
+    @Test
+    fun theReportKeepsItsMonthWhenTheStateIsRestored() {
+        val tester = StateRestorationTester(composeRule)
+        tester.setContent {
+            nav = rememberNavController()
+            OnsiteTheme { OnsiteNavHost(nav, false, false, screens) }
+        }
+        tap("nav_calendar")
+        tap("calendar_counter")
+        tap("calendar_counter")
+        tap("calendar_open_report")
+        assertEquals("2026-10", reportArgument())
+
+        tester.emulateSavedInstanceStateRestore()
+        composeRule.waitForIdle()
+
+        assertEquals(Routes.REPORT, currentRoute())
+        composeRule.onNodeWithTag("screen_report").assertIsDisplayed()
+        composeRule.onNodeWithTag("report_month_arg").assertTextEquals("2026-10")
+        assertEquals("2026-10", reportArgument())
+        tap("screen_report.back")
+        assertEquals(Routes.CALENDAR, currentRoute())
+        composeRule.onNodeWithTag("calendar_counter").assertTextEquals("count=2")
     }
 }

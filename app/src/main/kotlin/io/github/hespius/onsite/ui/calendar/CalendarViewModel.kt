@@ -6,16 +6,19 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.model.Period
+import io.github.hespius.onsite.domain.model.ProFeature
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.port.input.EditDay
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
 import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.domain.port.input.ObserveDays
+import io.github.hespius.onsite.domain.port.input.ObservePlan
 import io.github.hespius.onsite.domain.port.input.ObserveProgress
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -47,6 +50,9 @@ data class DaySheetState(
     val holiday: NationalHoliday? = null,
 )
 
+/** Whether the monthly report is part of the plan. [Unknown] until the plan is read, and when it cannot be read. */
+enum class ReportEntry { Unknown, Included, Locked }
+
 data class CalendarUiState(
     val month: YearMonth = YearMonth.now(),
     val today: LocalDate = LocalDate.now(),
@@ -60,7 +66,17 @@ data class CalendarUiState(
     val holidays: Map<LocalDate, NationalHoliday> = emptyMap(),
     val sheet: DaySheetState? = null,
     val vacationDialogOpen: Boolean = false,
-)
+    val report: ReportEntry = ReportEntry.Unknown,
+) {
+    /** Locked always leads to the Pro screen; Included opens the report, never of a month after today's. */
+    val canOpenReport: Boolean
+        get() =
+            when (report) {
+                ReportEntry.Locked -> true
+                ReportEntry.Included -> !month.isAfter(YearMonth.from(today))
+                ReportEntry.Unknown -> false
+            }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -72,6 +88,7 @@ class CalendarViewModel
         private val editDay: EditDay,
         private val manageHolidays: ManageHolidays,
         private val clock: Clock,
+        observePlan: ObservePlan,
     ) : ViewModel() {
         private val month = MutableStateFlow(YearMonth.now(clock))
         private val selected = MutableStateFlow<LocalDate?>(null)
@@ -89,14 +106,26 @@ class CalendarViewModel
                 manageHolidays.month(ym).map { list -> ym to list.associate { it.date to it.name } }.onStart { emit(ym to emptyMap()) }
             }
 
+        // The plan must never hold the days back or break them: the entry is unknown until the plan is read, and when it fails.
+        private val reportEntry =
+            observePlan
+                .current()
+                .map { if (it.includes(ProFeature.MONTHLY_REPORT)) ReportEntry.Included else ReportEntry.Locked }
+                .catch { emit(ReportEntry.Unknown) }
+                // Starts from the last shown value, so a restarted flow does not blink to Unknown before the plan arrives.
+                .onStart { emit(state.value.report) }
+
+        private val shownHolidaysAndReport = combine(shownHolidays, reportEntry) { holidays, report -> holidays to report }
+
         val state: StateFlow<CalendarUiState> =
-            combine(shownDays, progress, selected, vacationDialogOpen, shownHolidays) {
+            combine(shownDays, progress, selected, vacationDialogOpen, shownHolidaysAndReport) {
                 (ym, marks),
                 snapshot,
                 date,
                 dialogOpen,
-                (holidaysMonth, shownMonthHolidays),
+                (monthHolidays, report),
                 ->
+                val (holidaysMonth, shownMonthHolidays) = monthHolidays
                 val today = LocalDate.now(clock)
                 val counts = marks.values.toCounts()
                 // Both flows follow the month but switch at different moments: never show another month's holidays.
@@ -111,6 +140,7 @@ class CalendarViewModel
                     holidays = holidays,
                     sheet = date?.let { DaySheetState(it, marks[it], !it.isAfter(today), marks[it]?.isManual == true, holidays[it]) },
                     vacationDialogOpen = dialogOpen,
+                    report = report,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CalendarUiState(month = month.value, today = LocalDate.now(clock)))
 

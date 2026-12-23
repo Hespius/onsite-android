@@ -154,6 +154,19 @@ internal class ReportScreenFitSmallLargeFontPtTest : ReportScreenFitTestBase(fon
 @Config(sdk = [34], qualifiers = "en-w320dp-h640dp-xxhdpi")
 internal class ReportScreenFitSmallLargeFontEnTest : ReportScreenFitTestBase(fontScale = 2f)
 
+// R10, item 8: the font scales a phone offers between "large" and "largest", on the narrowest screen.
+@Config(sdk = [34], qualifiers = "pt-w320dp-h640dp-xxhdpi")
+internal class ReportScreenFitSmall145PtTest : ReportScreenFitTestBase(fontScale = 1.45f)
+
+@Config(sdk = [34], qualifiers = "en-w320dp-h640dp-xxhdpi")
+internal class ReportScreenFitSmall145EnTest : ReportScreenFitTestBase(fontScale = 1.45f)
+
+@Config(sdk = [34], qualifiers = "pt-w320dp-h640dp-xxhdpi")
+internal class ReportScreenFitSmall150PtTest : ReportScreenFitTestBase(fontScale = 1.5f)
+
+@Config(sdk = [34], qualifiers = "en-w320dp-h640dp-xxhdpi")
+internal class ReportScreenFitSmall150EnTest : ReportScreenFitTestBase(fontScale = 1.5f)
+
 private fun noCallbacks() =
     ReportCallbacks(
         onBack = {},
