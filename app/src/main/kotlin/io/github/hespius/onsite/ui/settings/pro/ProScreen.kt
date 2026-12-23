@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -62,6 +63,8 @@ private fun ProFeature.content(): FeatureContent =
             FeatureContent(Icons.Filled.CalendarMonth, R.string.pro_feature_month_widget_title, R.string.pro_feature_month_widget_description)
         ProFeature.COMPANY_COLOR ->
             FeatureContent(Icons.Filled.Palette, R.string.pro_feature_company_color_title, R.string.pro_feature_company_color_description)
+        ProFeature.MONTHLY_REPORT ->
+            FeatureContent(Icons.Filled.Description, R.string.pro_feature_monthly_report_title, R.string.pro_feature_monthly_report_description)
     }
 
 @Composable

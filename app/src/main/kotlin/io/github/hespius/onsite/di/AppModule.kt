@@ -23,6 +23,7 @@ import io.github.hespius.onsite.domain.port.input.ManageGoalRules
 import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.domain.port.input.ManagePreferences
 import io.github.hespius.onsite.domain.port.input.ObserveDays
+import io.github.hespius.onsite.domain.port.input.ObserveMonthlyReport
 import io.github.hespius.onsite.domain.port.input.ObservePlan
 import io.github.hespius.onsite.domain.port.input.ObserveProgress
 import io.github.hespius.onsite.domain.port.input.RecordOfficeTransition
@@ -54,6 +55,7 @@ import io.github.hespius.onsite.domain.usecase.ManageGoalRulesService
 import io.github.hespius.onsite.domain.usecase.ManageHolidaysService
 import io.github.hespius.onsite.domain.usecase.ManagePreferencesService
 import io.github.hespius.onsite.domain.usecase.ObserveDaysService
+import io.github.hespius.onsite.domain.usecase.ObserveMonthlyReportService
 import io.github.hespius.onsite.domain.usecase.ObservePlanService
 import io.github.hespius.onsite.domain.usecase.ObserveProgressService
 import io.github.hespius.onsite.domain.usecase.RecordOfficeTransitionService
@@ -142,6 +144,15 @@ object InputPortModule {
     @Provides fun observeProgress(progress: ProgressService): ObserveProgress = ObserveProgressService(progress)
 
     @Provides fun observeDays(days: DayRecordRepository): ObserveDays = ObserveDaysService(days)
+
+    @Provides
+    fun observeMonthlyReport(
+        days: DayRecordRepository,
+        rules: GoalRuleRepository,
+        holidaySettings: HolidaySettingsRepository,
+        plans: PlanSource,
+        clock: Clock,
+    ): ObserveMonthlyReport = ObserveMonthlyReportService(days, rules, holidaySettings, plans, clock)
 
     @Provides
     fun editDay(

@@ -7,4 +7,6 @@
     <string name="pro_feature_month_widget_description">See the whole month at a glance in the large widget.</string>
     <string name="pro_feature_company_color_title">Your company\'s color</string>
     <string name="pro_feature_company_color_description">Use your company\'s color in the app and in the widget.</string>
+    <string name="pro_feature_monthly_report_title">Monthly report</string>
+    <string name="pro_feature_monthly_report_description">Make a one-page PDF with the month\'s visits to send to HR or your manager.</string>
 </resources>
