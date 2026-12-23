@@ -25,6 +25,8 @@ import io.github.hespius.onsite.domain.port.output.PlanSource
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
 import io.github.hespius.onsite.domain.port.output.ProgressPublisher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,9 +110,20 @@ class InMemoryPresenceSessionRepository : PresenceSessionRepository {
     val sessions = mutableListOf<PresenceSession>()
     private var nextId = 1L
 
-    override suspend fun openSession(): PresenceSession? = sessions.lastOrNull { it.exitedAt == null }
+    /** Makes [save] throw for every session this accepts, like a failing database write. */
+    var failSaveWhen: ((PresenceSession) -> Boolean)? = null
+
+    /** Like [failSaveWhen], but throws the error it returns for the session, or saves when it returns null. */
+    var failSaveWith: ((PresenceSession) -> Throwable?)? = null
+
+    /** The most recent open session by entry time, like the Room DAO (`ORDER BY enteredAtMillis DESC LIMIT 1`). */
+    override suspend fun openSession(): PresenceSession? = sessions.filter { it.exitedAt == null }.maxByOrNull { it.enteredAt }
 
     override suspend fun save(session: PresenceSession) {
+        // Like Room's suspending DAO calls, a write in a cancelled coroutine does not happen.
+        currentCoroutineContext().ensureActive()
+        failSaveWhen?.let { if (it(session)) throw IllegalStateException("session save failed") }
+        failSaveWith?.invoke(session)?.let { throw it }
         if (session.id == 0L) {
             sessions += session.copy(id = nextId++)
         } else {

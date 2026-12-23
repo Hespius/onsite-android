@@ -10,6 +10,8 @@ import io.github.hespius.onsite.domain.port.output.Notifier
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
 import io.github.hespius.onsite.domain.service.ProgressService
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -28,7 +30,15 @@ class RecordOfficeTransitionService(
         val open = sessions.openSession()
         if (open != null) {
             if (open.day() == now.day()) return // duplicate ENTER: already inside
-            closeStale(open)
+            // The entry must be saved even if closing the stale session fails; the error still reaches the caller.
+            // A stale session left open is closed by a later evaluate(), once the new one has ended.
+            val closeFailure = runCatching { closeStale(open) }.exceptionOrNull()
+            if (closeFailure != null) {
+                runCatching { withContext(NonCancellable) { sessions.save(PresenceSession(enteredAt = now)) } }
+                    .exceptionOrNull()
+                    ?.let { closeFailure.addSuppressed(it) }
+                throw closeFailure
+            }
         }
         sessions.save(PresenceSession(enteredAt = now))
     }
