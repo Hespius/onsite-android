@@ -11,8 +11,10 @@ import io.github.hespius.onsite.domain.model.Cadence
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.GoalRule
+import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.MonthlyReport
 import io.github.hespius.onsite.domain.model.MonthlyReportResult
+import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.model.ReportPeriod
@@ -30,6 +32,7 @@ class ObserveMonthlyReportServiceTest {
     // The environment's clock says 2026-12-16.
     private val december = YearMonth.of(2026, 12)
     private val decMonth = Period.Month(december)
+    private val christmas = Holiday(LocalDate.of(2026, 12, 25), NationalHoliday.CHRISTMAS)
 
     private fun d(day: Int) = LocalDate.of(2026, 12, day)
 
@@ -82,10 +85,10 @@ class ObserveMonthlyReportServiceTest {
             report.month shouldBe december
             report.generatedOn shouldBe d(16)
             report.inProgress shouldBe true
-            report.periods shouldBe listOf(ReportPeriod(decMonth, visits = 2, target = 8))
+            report.periods shouldBe listOf(ReportPeriod(decMonth, listOf(d(2), d(3)), baseTarget = 8, target = 8, vacationWorkdays = 0))
             report.detectedDays shouldBe listOf(d(2))
             report.manualDays shouldBe listOf(d(3))
-            report.holidays shouldBe listOf(d(25))
+            report.holidays shouldBe listOf(christmas)
         }
 
     @Test
@@ -95,9 +98,9 @@ class ObserveMonthlyReportServiceTest {
             env.eightPerMonth()
 
             env.service().observe(december).test {
-                awaitReport().periods shouldBe listOf(ReportPeriod(decMonth, visits = 0, target = 8))
+                awaitReport().periods shouldBe listOf(ReportPeriod(decMonth, emptyList(), baseTarget = 8, target = 8, vacationWorkdays = 0))
                 env.rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 12, 1), target = 10, cadence = Cadence.MONTHLY))
-                awaitReport().periods shouldBe listOf(ReportPeriod(decMonth, visits = 0, target = 10))
+                awaitReport().periods shouldBe listOf(ReportPeriod(decMonth, emptyList(), baseTarget = 10, target = 10, vacationWorkdays = 0))
             }
         }
 
@@ -112,7 +115,7 @@ class ObserveMonthlyReportServiceTest {
                 env.days.upsert(DayRecord(d(2), DayMark.ATTENDED_AUTOMATIC))
                 val report = awaitReport()
                 report.detectedDays shouldBe listOf(d(2))
-                report.periods shouldBe listOf(ReportPeriod(decMonth, visits = 1, target = 8))
+                report.periods shouldBe listOf(ReportPeriod(decMonth, listOf(d(2)), baseTarget = 8, target = 8, vacationWorkdays = 0))
             }
         }
 
@@ -123,11 +126,11 @@ class ObserveMonthlyReportServiceTest {
             env.eightPerMonth()
 
             env.service().observe(december).test {
-                awaitReport().holidays shouldBe listOf(d(25))
+                awaitReport().holidays shouldBe listOf(christmas)
                 env.holidaySettings.save(false)
                 awaitReport().holidays shouldBe emptyList()
                 env.holidaySettings.save(true)
-                awaitReport().holidays shouldBe listOf(d(25))
+                awaitReport().holidays shouldBe listOf(christmas)
             }
         }
 
@@ -138,12 +141,12 @@ class ObserveMonthlyReportServiceTest {
             env.eightPerMonth()
 
             env.service().observe(december).test {
-                awaitReport().periods shouldBe listOf(ReportPeriod(decMonth, visits = 0, target = 8))
+                awaitReport().periods shouldBe listOf(ReportPeriod(decMonth, emptyList(), baseTarget = 8, target = 8, vacationWorkdays = 0))
                 // Vacation Dec 21-25 is 5 of 23 workdays: ceil(8 * 18 / 23) = 7. One record at a time, so emissions may be intermediate.
                 (21..25).forEach { env.days.upsert(DayRecord(d(it), DayMark.VACATION)) }
                 var report = awaitReport()
                 while (report.vacationDays.size < 5) report = awaitReport()
-                report.periods shouldBe listOf(ReportPeriod(decMonth, visits = 0, target = 7))
+                report.periods shouldBe listOf(ReportPeriod(decMonth, emptyList(), baseTarget = 8, target = 7, vacationWorkdays = 5))
                 report.vacationDays shouldBe (21..25).map { d(it) }
                 cancelAndIgnoreRemainingEvents()
             }

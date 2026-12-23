@@ -3,12 +3,23 @@ package io.github.hespius.onsite.domain.model
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** One goal period line of a [MonthlyReport]: a month, or a whole week that touches the report month. */
+/**
+ * One goal period line of a [MonthlyReport]: a month, or a whole week that touches the report month.
+ * Every figure covers the whole [period], also days outside the report month or after today.
+ */
 data class ReportPeriod(
     val period: Period,
-    val visits: Int,
+    /** Every attended day of [period], automatic or manual, ascending. */
+    val visitedDays: List<LocalDate>,
+    /** The target of the rule in force, before the vacation adjustment. */
+    val baseTarget: Int,
+    /** The target after the vacation adjustment. */
     val target: Int,
-)
+    /** Monday-to-Friday vacation days of [period]. */
+    val vacationWorkdays: Int,
+) {
+    val visits: Int get() = visitedDays.size
+}
 
 /** Summary of one calendar month. It holds no times, sessions, office location or visits removed by hand. */
 data class MonthlyReport(
@@ -23,7 +34,7 @@ data class MonthlyReport(
     val vacationDays: List<LocalDate>,
     val daysOff: List<LocalDate>,
     /** National holidays of [month]; empty when the holiday setting is off. */
-    val holidays: List<LocalDate>,
+    val holidays: List<Holiday>,
 )
 
 /** What the monthly report shows: nothing without the plan's [ProFeature.MONTHLY_REPORT], else the report. */

@@ -16,7 +16,8 @@ class MonthlyReportCalculator(
      * The periods are the distinct goal periods of the days of [month], in order, each under the rule in force
      * for its day: one month line, or every week that touches the month, whole. A month line and later weekly
      * lines may overlap when the rule changes mid-month. Progress uses every record, as Home does, so vacation
-     * planned after [today] lowers the target. Only the visited day lists stop at [today].
+     * planned after [today] lowers the target. Each period lists its visited days over the whole period, also
+     * outside [month] and after [today]; only [MonthlyReport.detectedDays] and [MonthlyReport.manualDays] stop at [today].
      */
     fun report(
         month: YearMonth,
@@ -32,10 +33,23 @@ class MonthlyReportCalculator(
                 .map { progress.progressFor(month.atDay(it), rules, records) }
                 .filter { it.target != null }
                 .distinctBy { it.period }
-                .map { ReportPeriod(it.period, it.attendedDays, checkNotNull(it.target)) }
+                .map {
+                    ReportPeriod(
+                        period = it.period,
+                        visitedDays =
+                            records
+                                .filter { r -> r.mark.isAttended && it.period.contains(r.date) }
+                                .map { r -> r.date }
+                                .distinct()
+                                .sorted(),
+                        baseTarget = checkNotNull(it.baseTarget),
+                        target = checkNotNull(it.target),
+                        vacationWorkdays = it.vacationWorkdays,
+                    )
+                }
         val holidays =
             if (holidaysEnabled) {
-                BrazilianHolidays.inYear(month.year).map { it.date }.filter { YearMonth.from(it) == month }.sorted()
+                BrazilianHolidays.inYear(month.year).filter { YearMonth.from(it.date) == month }
             } else {
                 emptyList()
             }
