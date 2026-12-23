@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Onsite is an Android app (Kotlin, min SDK 26) that counts office visits from geofence transitions and shows goal progress in a home-screen widget. Everything stays on the device: no `INTERNET` permission, no backup (ADR 0005). The planned Play Store edition is the only exception: it may hold `INTERNET`, only for Play Billing and opt-in usage analytics, which never send visits, sessions, times, office location or notes (ADR 0011). It is not built yet: until then keep `INTERNET` removed, and never add it to the GitHub edition. Do not add any other network access or analytics, ads, an account, an own server or cloud backup.
+Onsite is an Android app (Kotlin, min SDK 26) that counts office visits from geofence transitions and shows goal progress in a home-screen widget. Everything stays on the device: no `INTERNET` permission, no backup (ADR 0005). The app never sends anything by itself. The one way out is made by the person: sharing the monthly report PDF through the share sheet (ADR 0012). The planned Play Store edition is the only exception to the network rule: it may hold `INTERNET`, only for Play Billing and opt-in usage analytics, which never send visits, sessions, times, office location or notes; the analytics may include a company name that the person types (ADR 0011). It is not built yet: until then keep `INTERNET` removed, and never add it to the GitHub edition. Do not add any other network access or analytics, ads, an account, an own server or cloud backup.
 
 ## Commands
 
@@ -52,6 +52,8 @@ The app uses a hexagonal (ports and adapters) architecture. Gradle modules separ
 Wiring: `app/.../di/AppModule.kt` is the only place where ports meet adapters, except `PlanSource`: it is bound in `app/src/debug` and `app/src/release` (`PlanSourceModule`). Domain services are built **by hand** in `@Provides` methods, so a new use case or a constructor change requires editing this file. Classes that Android instantiates (geofence broadcast receivers, WorkManager workers) cannot use constructor injection. They get input ports through Hilt `@EntryPoint`s instead (`LocationEntryPoint` in `:adapter:location`, `WorkEntryPoint` in `app/.../work/DailyWork.kt`).
 
 Plans: the app has a standard plan and a Pro plan, and the domain enforces the gate (ADR 0010). A new Pro feature adds a `ProFeature` entry, its gate in the use case and its text on the Pro screen. In debug builds, switch plans with the second launcher icon, "Onsite plan" (the default is Pro); release builds are always Pro.
+
+Monthly report (ADR 0012): `MonthlyReportCalculator` in the domain, gated by `ObserveMonthlyReportService` (`MONTHLY_REPORT`). The UI is in `app/.../ui/report/`: `ReportTexts` (wording, from `strings_report.xml`) and `ReportSummary` (outcomes) are shared by the PDF and the screen: change them there, not in one of the two. The report holds no times, sessions, office location or visits removed by hand. `ReportPdf.write` is not covered by the local tests (Robolectric has no `PdfDocument`): check it on a device or an emulator.
 
 Main flows:
 - A geofence transition reaches the receiver in `:adapter:location`, which calls `RecordOfficeTransition`. That stores a `PresenceSession`. `DailyPresencePolicy` sums the day's sessions, and the day becomes a visit at 60 minutes. Then `ProgressService` publishes a `ProgressSnapshot`, which `GlanceProgressPublisher` turns into a widget redraw.

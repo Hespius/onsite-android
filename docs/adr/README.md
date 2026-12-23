@@ -15,3 +15,4 @@ Short records of the decisions that shaped Onsite, in the format of Michael Nyga
 | [0009](0009-national-holidays.md) | National holidays and days off leave the remaining workdays |
 | [0010](0010-standard-and-pro-plans.md) | Two plans, standard and Pro, enforced by the domain |
 | [0011](0011-store-edition-network.md) | The Play Store edition may use the network for billing and opt-in analytics |
+| [0012](0012-monthly-report-pdf.md) | The monthly report is a one-page PDF, made on the device and shared by the person |
