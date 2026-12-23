@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -47,18 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -66,13 +61,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.hespius.onsite.R
+import io.github.hespius.onsite.ui.component.MonthRow
 import io.github.hespius.onsite.ui.component.SubScreenScaffold
 import io.github.hespius.onsite.ui.formatLong
 import io.github.hespius.onsite.ui.theme.OnsiteRadius
 import io.github.hespius.onsite.ui.theme.OnsiteSizes
 import io.github.hespius.onsite.ui.theme.OnsiteSpacing
-import java.time.Month
-import java.util.Locale
 
 private val ShareButtonHeight = 56.dp
 private val ShareProgress = 20.dp
@@ -158,7 +152,7 @@ private fun ColumnScope.NormalBody(
     state: ReportUiState,
     callbacks: ReportCallbacks,
 ) {
-    MonthRow(state, callbacks)
+    ReportMonthRow(state, callbacks)
     Box(Modifier.weight(1f).fillMaxWidth()) { BodyContent(state.content, callbacks, fill = true) }
 }
 
@@ -173,7 +167,7 @@ private fun ColumnScope.LargeFontBody(
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(OnsiteSpacing.md),
     ) {
-        MonthRow(state, callbacks)
+        ReportMonthRow(state, callbacks)
         BodyContent(content, callbacks, fill = false)
         if (content is ReportContent.Loading || content is ReportContent.Ready) {
             if (state.shareFailed) ShareError(callbacks.onDismissError, bringIntoView = true)
@@ -202,57 +196,19 @@ private fun BodyContent(
 }
 
 @Composable
-private fun MonthRow(
+private fun ReportMonthRow(
     state: ReportUiState,
     callbacks: ReportCallbacks,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val previous = @Composable {
+    MonthRow(
+        previous = {
             MonthButton(ReportTags.PREVIOUS, true, callbacks.onPreviousMonth, Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.calendar_previous)
-        }
-        val next = @Composable {
+        },
+        next = {
             MonthButton(ReportTags.NEXT, state.canGoNext, callbacks.onNextMonth, Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.calendar_next)
-        }
-        // The arrows and the label side by side, unless a month name would not fit between them: then the label takes the whole width.
-        if (monthNamesFit(maxWidth - OnsiteSizes.touchTarget * 2 - OnsiteSpacing.sm * 2)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                previous()
-                MonthLabel(state, Modifier.weight(1f).padding(horizontal = OnsiteSpacing.sm))
-                next()
-            }
-        } else {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OnsiteSpacing.xs)) {
-                MonthLabel(state, Modifier.fillMaxWidth())
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    previous()
-                    next()
-                }
-            }
-        }
-    }
+        },
+    ) { labelModifier -> MonthLabel(state, labelModifier) }
 }
-
-/** True when the longest month name of the language, on one line, fits [available]: then no name is broken over two lines. */
-@Composable
-private fun monthNamesFit(available: Dp): Boolean {
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.titleLarge
-    val density = LocalDensity.current
-    val locale = LocalLocale.current.platformLocale
-    val widest = remember(measurer, style, density, locale) { widestMonthName(measurer, style, locale) }
-    // A little room over the measured width: a name that fits to the pixel can still wrap.
-    return widest + with(density) { OnsiteSpacing.xs.roundToPx() } <= with(density) { available.roundToPx() }
-}
-
-private fun widestMonthName(
-    measurer: androidx.compose.ui.text.TextMeasurer,
-    style: TextStyle,
-    locale: Locale,
-): Int =
-    Month.entries.maxOf { month ->
-        val name = month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, locale)
-        measurer.measure(name, style, softWrap = false, maxLines = 1).size.width
-    }
 
 @Composable
 private fun MonthButton(

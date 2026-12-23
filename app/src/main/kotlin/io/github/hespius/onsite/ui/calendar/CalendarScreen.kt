@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -39,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -61,13 +63,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.domain.model.DayMark
 import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
+import io.github.hespius.onsite.ui.component.MonthRow
 import io.github.hespius.onsite.ui.component.OnsiteCard
 import io.github.hespius.onsite.ui.component.OnsitePreview
 import io.github.hespius.onsite.ui.component.OnsitePreviews
@@ -89,6 +94,7 @@ private val TodayRing = 2.dp
 private val TodayInset = 4.dp
 private val HolidayDot = 6.dp
 private val HolidayDotGap = 2.dp
+private val DAY_MIN_SIZE = 8.sp
 
 /** Half the height of a digit, in em: lining digits are about 0.72em tall. */
 private const val DIGIT_HALF_HEIGHT = 0.37f
@@ -103,11 +109,15 @@ data class CalendarCallbacks(
     val onMarkVacationClick: () -> Unit = {},
     val onVacationDismiss: () -> Unit = {},
     val onVacationConfirm: (LocalDate, LocalDate) -> Unit = { _, _ -> },
+    val onOpenReport: (YearMonth) -> Unit = {},
+    val onOpenPro: () -> Unit = {},
 )
 
 /** The calendar tab, wired to its [CalendarViewModel]. */
 @Composable
 fun CalendarRoute(
+    onOpenReport: (YearMonth) -> Unit,
+    onOpenPro: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
@@ -122,6 +132,8 @@ fun CalendarRoute(
             onMarkVacationClick = viewModel::openVacationDialog,
             onVacationDismiss = viewModel::dismissVacationDialog,
             onVacationConfirm = viewModel::markVacation,
+            onOpenReport = onOpenReport,
+            onOpenPro = onOpenPro,
         )
     CalendarScreen(state, callbacks, modifier)
 }
@@ -142,6 +154,7 @@ fun CalendarScreen(
         MonthHeader(state, callbacks)
         MonthGrid(state, callbacks.onDayClick)
         MarksCard(state.counts, state.holidays.size)
+        ReportButton(state, callbacks.onOpenReport, callbacks.onOpenPro)
         HolidaysCard(state.holidays)
         OutlinedButton(
             onClick = callbacks.onMarkVacationClick,
@@ -169,9 +182,12 @@ private fun MonthHeader(
     state: CalendarUiState,
     callbacks: CalendarCallbacks,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        MonthButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.calendar_previous, "calendar_previous", callbacks.onPreviousMonth)
-        Column(Modifier.weight(1f).padding(horizontal = OnsiteSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+    // At a large font the arrows move under the title (see MonthRow), so a month name is never split over two lines.
+    MonthRow(
+        previous = { MonthButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.calendar_previous, "calendar_previous", callbacks.onPreviousMonth) },
+        next = { MonthButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.calendar_next, "calendar_next", callbacks.onNextMonth) },
+    ) { labelModifier ->
+        Column(labelModifier, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 state.month.formatLong(),
                 style = MaterialTheme.typography.titleLarge,
@@ -185,7 +201,6 @@ private fun MonthHeader(
                 textAlign = TextAlign.Center,
             )
         }
-        MonthButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, R.string.calendar_next, "calendar_next", callbacks.onNextMonth)
     }
 }
 
@@ -277,6 +292,7 @@ private fun dayLook(
  * One day. The touch area is the whole grid slot (at least 48dp tall and wide); the visible, tagged cell is 46dp.
  * Today is an onSurface ring around the mark's own look, so the mark stays readable.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun DayCell(
     date: LocalDate,
@@ -335,12 +351,16 @@ private fun DayCell(
                 .background(if (cellPressed || slotPressed) scheme.onSurface.copy(alpha = PRESSED_ALPHA) else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) {
+            // The number stays whole on one line, also with a very large font: the size gives way only as far as it must.
             Text(
                 date.dayOfMonth.toString(),
                 color = look.content,
-                style = MaterialTheme.typography.bodyMedium,
+                // No fixed line height: it would stay as high as the full-size number when autoSize shrinks the font.
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = TextUnit.Unspecified),
                 fontWeight = if (look.bold || isToday) FontWeight.Bold else FontWeight.Normal,
                 textDecoration = if (look.struck) TextDecoration.LineThrough else null,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = DAY_MIN_SIZE, maxFontSize = MaterialTheme.typography.bodyMedium.fontSize),
             )
             // The holiday mark is a dot under the number: a shape, in the cell's own content colour so it keeps contrast on every fill.
             // The dot hangs below the digits' real height, so it keeps clear of the number at any font scale.

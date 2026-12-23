@@ -14,6 +14,7 @@ import androidx.navigation.compose.rememberNavController
 import io.github.hespius.onsite.ui.calendar.CalendarRoute
 import io.github.hespius.onsite.ui.goals.GoalsRoute
 import io.github.hespius.onsite.ui.home.HomeScreen
+import io.github.hespius.onsite.ui.report.ReportRoute
 import io.github.hespius.onsite.ui.settings.SettingsRoute
 import io.github.hespius.onsite.ui.settings.appearance.AppearanceRoute
 import io.github.hespius.onsite.ui.settings.detection.DetectionRoute
@@ -48,7 +49,7 @@ fun OnsiteApp(
                     )
                 },
                 home = { onOpenGoals, _, onOpenDetection, onOpenOffice -> HomeScreen(onOpenGoals, onOpenDetection, onOpenOffice) },
-                calendar = { modifier -> CalendarRoute(modifier) },
+                calendar = { onOpenReport, onOpenPro, modifier -> CalendarRoute(onOpenReport, onOpenPro, modifier) },
                 settings = { office, goals, notifications, appearance, privacy, detection, pro, modifier ->
                     SettingsRoute(office, goals, notifications, appearance, privacy, detection, pro, modifier)
                 },
@@ -59,6 +60,7 @@ fun OnsiteApp(
                 appearance = { onBack, onOpenPro -> AppearanceRoute(onBack, onOpenPro) },
                 detection = { onBack -> DetectionRoute(onBack) },
                 pro = { onBack -> ProScreen(onBack) },
+                report = { _, onBack, onOpenPro -> ReportRoute(onBack, onOpenPro) },
             )
         }
 

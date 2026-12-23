@@ -8,12 +8,15 @@ import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NationalHoliday
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.PeriodProgress
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.port.input.EditDay.Choice
 import io.github.hespius.onsite.domain.port.input.ManageHolidays
+import io.github.hespius.onsite.domain.port.input.ObservePlan
 import io.github.hespius.onsite.ui.fake.FakeEditDay
 import io.github.hespius.onsite.ui.fake.FakeManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeObserveDays
+import io.github.hespius.onsite.ui.fake.FakeObservePlan
 import io.github.hespius.onsite.ui.fake.FakeObserveProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -33,6 +36,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -73,6 +77,7 @@ class CalendarViewModelTest {
     private val progress = FakeObserveProgress()
     private val editDay = FakeEditDay()
     private val holidays = FakeManageHolidays()
+    private val plans = FakeObservePlan()
 
     @Before
     fun setUp() {
@@ -103,14 +108,17 @@ class CalendarViewModelTest {
 
     private val christmas = LocalDate.of(2026, 12, 25)
 
-    private fun viewModel(manageHolidays: ManageHolidays = holidays) =
-        CalendarViewModel(
-            observeDays = days,
-            observeProgress = progress,
-            editDay = editDay,
-            manageHolidays = manageHolidays,
-            clock = clock,
-        )
+    private fun viewModel(
+        manageHolidays: ManageHolidays = holidays,
+        planPort: ObservePlan = plans,
+    ) = CalendarViewModel(
+        observeDays = days,
+        observeProgress = progress,
+        editDay = editDay,
+        manageHolidays = manageHolidays,
+        clock = clock,
+        observePlan = planPort,
+    )
 
     private fun withChristmas() = holidays.setHolidays(december, listOf(Holiday(christmas, NationalHoliday.CHRISTMAS)))
 
@@ -515,4 +523,162 @@ class CalendarViewModelTest {
         assertNotNull(state.month)
         assertNull(state.sheet)
     }
+
+    // ---- Monthly report entry (R10): CalendarUiState.report: ReportEntry = Unknown; canOpenReport ----
+
+    @Test
+    fun theReportEntryIsUnknownByDefault() {
+        assertEquals(ReportEntry.Unknown, CalendarUiState().report)
+        assertFalse(CalendarUiState().canOpenReport)
+    }
+
+    private fun entry(
+        report: ReportEntry,
+        month: YearMonth,
+    ) = CalendarUiState(month = month, today = today, report = report)
+
+    @Test
+    fun theReportOpensOnProForTheCurrentAndThePastMonths() {
+        assertTrue(entry(ReportEntry.Included, december).canOpenReport)
+        assertTrue(entry(ReportEntry.Included, YearMonth.of(2026, 11)).canOpenReport)
+        assertTrue(entry(ReportEntry.Included, YearMonth.of(2020, 1)).canOpenReport)
+    }
+
+    @Test
+    fun theReportDoesNotOpenOnProForAFutureMonth() {
+        assertFalse(entry(ReportEntry.Included, YearMonth.of(2027, 1)).canOpenReport)
+        assertFalse(entry(ReportEntry.Included, YearMonth.of(2030, 6)).canOpenReport)
+    }
+
+    @Test
+    fun theLockedEntryAlwaysOpensEvenForAFutureMonth() {
+        assertTrue(entry(ReportEntry.Locked, december).canOpenReport)
+        assertTrue(entry(ReportEntry.Locked, YearMonth.of(2027, 1)).canOpenReport)
+        assertTrue(entry(ReportEntry.Locked, YearMonth.of(2020, 1)).canOpenReport)
+    }
+
+    @Test
+    fun anUnknownEntryNeverOpens() {
+        listOf(YearMonth.of(2020, 1), december, YearMonth.of(2027, 1)).forEach {
+            assertFalse("unknown must not open for $it", entry(ReportEntry.Unknown, it).canOpenReport)
+        }
+    }
+
+    @Test
+    fun theProPlanIncludesTheReport() =
+        runTest {
+            viewModel(planPort = FakeObservePlan(Plan.PRO)).state.test {
+                assertEquals(ReportEntry.Included, awaitState { it.report != ReportEntry.Unknown }.report)
+            }
+        }
+
+    @Test
+    fun theStandardPlanLocksTheReport() =
+        runTest {
+            viewModel(planPort = FakeObservePlan(Plan.STANDARD)).state.test {
+                assertEquals(ReportEntry.Locked, awaitState { it.report != ReportEntry.Unknown }.report)
+            }
+        }
+
+    @Test
+    fun theDaysShowBeforeThePlanIsKnownAndTheReportStaysUnknown() =
+        runTest {
+            viewModel(planPort = FakeObservePlan(initial = null)).state.test {
+                val loaded = awaitState { it.marks.isNotEmpty() && it.target != null }
+
+                assertEquals(ReportEntry.Unknown, loaded.report)
+                assertFalse(loaded.canOpenReport)
+                assertEquals(3, loaded.visits)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun aLaterPlanValueUpdatesAnUnknownEntry() =
+        runTest {
+            val unknown = FakeObservePlan(initial = null)
+            viewModel(planPort = unknown).state.test {
+                awaitState { it.marks.isNotEmpty() && it.report == ReportEntry.Unknown }
+
+                unknown.emit(Plan.STANDARD)
+
+                assertEquals(ReportEntry.Locked, awaitState { it.report != ReportEntry.Unknown }.report)
+            }
+        }
+
+    @Test
+    fun aFailingPlanLeavesTheEntryUnknownAndTheDaysStillShow() =
+        runTest {
+            val failing = FakeObservePlan(Plan.PRO, failure = IOException("plan store unavailable"))
+            viewModel(planPort = failing).state.test {
+                val loaded = awaitState { it.marks.isNotEmpty() && it.target != null }
+
+                assertEquals(ReportEntry.Unknown, loaded.report)
+                assertFalse(loaded.canOpenReport)
+                assertEquals(2, loaded.counts.detected)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun aFailingPlanDoesNotStopTheMonthNavigation() =
+        runTest {
+            val failing = FakeObservePlan(Plan.PRO, failure = IOException("plan store unavailable"))
+            val vm = viewModel(planPort = failing)
+            vm.state.test {
+                awaitState { it.marks.isNotEmpty() }
+
+                vm.previousMonth()
+
+                val state = awaitState { it.month == YearMonth.of(2026, 11) && it.marks.isNotEmpty() }
+                assertEquals(1, state.visits)
+                assertEquals(ReportEntry.Unknown, state.report)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun theEntrySwitchesWhenThePlanChangesWhileTheScreenIsOpen() =
+        runTest {
+            val live = FakeObservePlan(Plan.PRO)
+            viewModel(planPort = live).state.test {
+                awaitState { it.report == ReportEntry.Included }
+
+                live.emit(Plan.STANDARD)
+                assertEquals(ReportEntry.Locked, awaitState { it.report == ReportEntry.Locked }.report)
+
+                live.emit(Plan.PRO)
+                assertEquals(ReportEntry.Included, awaitState { it.report == ReportEntry.Included }.report)
+            }
+        }
+
+    @Test
+    fun theEntryKeepsItsValueWhileTheMonthChangesAndTheFutureMonthCannotOpenOnPro() =
+        runTest {
+            val vm = viewModel()
+            vm.state.test {
+                val now = awaitState { it.marks.isNotEmpty() && it.report == ReportEntry.Included }
+                assertTrue(now.canOpenReport)
+
+                vm.nextMonth()
+
+                val future = awaitState { it.month == YearMonth.of(2027, 1) && it.report == ReportEntry.Included }
+                assertFalse(future.canOpenReport)
+                vm.previousMonth()
+                assertTrue(awaitState { it.month == december && it.report == ReportEntry.Included }.canOpenReport)
+            }
+        }
+
+    @Test
+    fun onTheStandardPlanTheEntryStillOpensForAFutureMonth() =
+        runTest {
+            val vm = viewModel(planPort = FakeObservePlan(Plan.STANDARD))
+            vm.state.test {
+                awaitState { it.report == ReportEntry.Locked }
+
+                vm.nextMonth()
+
+                assertTrue(awaitState { it.month == YearMonth.of(2027, 1) && it.report == ReportEntry.Locked }.canOpenReport)
+            }
+        }
 }

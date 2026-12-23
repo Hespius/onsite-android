@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,9 +27,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
+import io.github.hespius.onsite.ui.report.ReportViewModel
+import java.time.YearMonth
 
 /**
  * Every screen the host can show, as slots, so the navigation can be tested without Hilt (ADR 0007).
@@ -37,7 +42,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 class OnsiteScreens(
     val setup: @Composable (onFinish: () -> Unit) -> Unit,
     val home: @Composable (onOpenGoals: () -> Unit, onOpenSettings: () -> Unit, onOpenDetection: () -> Unit, onOpenOffice: () -> Unit) -> Unit,
-    val calendar: @Composable (modifier: Modifier) -> Unit,
+    val calendar: @Composable (onOpenReport: (YearMonth) -> Unit, onOpenPro: () -> Unit, modifier: Modifier) -> Unit,
     val settings: @Composable (
         onOpenOffice: () -> Unit,
         onOpenGoals: () -> Unit,
@@ -55,6 +60,7 @@ class OnsiteScreens(
     val appearance: @Composable (onBack: () -> Unit, onOpenPro: () -> Unit) -> Unit,
     val detection: @Composable (onBack: () -> Unit) -> Unit,
     val pro: @Composable (onBack: () -> Unit) -> Unit,
+    val report: @Composable (month: String, onBack: () -> Unit, onOpenPro: () -> Unit) -> Unit,
 )
 
 private val TabRoutes = NavTab.entries.map { it.route }.toSet()
@@ -78,7 +84,12 @@ fun OnsiteNavHost(
     val route = current?.destination?.route
     val density = LocalDensity.current
     var clearance by remember { mutableStateOf(NavPillClearance) }
-    CompositionLocalProvider(LocalNavPillClearance provides clearance) {
+    // Nothing above the screens sets the content colour, so a Text without colour would be black. The root gives every tab and the
+    // setup the colour that reads on the background; surfaces, cards, buttons and scaffolds set their own.
+    CompositionLocalProvider(
+        LocalNavPillClearance provides clearance,
+        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+    ) {
         Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             NavHost(
                 navController = navController,
@@ -98,8 +109,21 @@ fun OnsiteNavHost(
                         )
                     }
                 }
-                composable(Routes.CALENDAR) {
-                    TabFrame { screens.calendar(Modifier.padding(bottom = LocalNavPillClearance.current)) }
+                composable(Routes.CALENDAR) { entry ->
+                    TabFrame {
+                        screens.calendar(
+                            { month -> navController.push(entry, Routes.report(month)) },
+                            { navController.push(entry, Routes.PRO) },
+                            Modifier.padding(bottom = LocalNavPillClearance.current),
+                        )
+                    }
+                }
+                composable(Routes.REPORT, arguments = listOf(navArgument(ReportViewModel.MONTH_ARG) { type = NavType.StringType })) { entry ->
+                    screens.report(
+                        entry.arguments?.getString(ReportViewModel.MONTH_ARG).orEmpty(),
+                        { navController.popFrom(entry) },
+                        { navController.push(entry, Routes.PRO) },
+                    )
                 }
                 composable(Routes.SETTINGS) { entry ->
                     TabFrame {

@@ -1,6 +1,7 @@
 package io.github.hespius.onsite.ui
 
 import io.github.hespius.onsite.domain.model.DetectionHealth
+import java.time.YearMonth
 
 /** Navigation routes of the app. Sub-screens of Settings live under `settings/`. */
 object Routes {
@@ -15,6 +16,10 @@ object Routes {
     const val PRIVACY = "settings/privacy"
     const val DETECTION = "settings/detection"
     const val PRO = "settings/pro"
+    const val REPORT = "calendar/report/{month}"
+
+    /** The monthly report of [month], opened from the Calendar. */
+    fun report(month: YearMonth): String = "calendar/report/$month"
 }
 
 /** The `onsite://` links that the widget and the notifications open (ADR 0007). */
