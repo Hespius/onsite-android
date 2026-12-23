@@ -5,6 +5,7 @@ package io.github.hespius.onsite.ui.report
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.domain.model.Period
 import io.github.hespius.onsite.domain.model.ReportPeriod
+import java.time.LocalDate
 
 private const val NUMBER_WIDTH = 26f
 private const val PERIOD_WIDTH = 88f
@@ -24,7 +25,7 @@ private class Columns {
     val daysWidth = goal - days
 }
 
-private data class TableRow(
+internal data class TableRow(
     val number: String,
     val period: String,
     val days: String,
@@ -32,7 +33,10 @@ private data class TableRow(
     val result: SummaryStatus,
 )
 
-/** The goal periods of the month, one row each, with the footnote on whole weeks. Returns the bottom. */
+/**
+ * The goal periods of the month, one row each, with a footnote under them. A weekly goal has the footnote on whole weeks;
+ * a mixed month has another one, on the goal in force for each period. Returns the bottom.
+ */
 internal fun LayoutKit.periodTable(top: Float): Float {
     val weekPeriods = report.periods.map { it.period }.filterIsInstance<Period.Week>()
     val titleRes = if (report.goalKind == GoalKind.WEEKLY) R.string.report_weeks_title else R.string.report_periods_title
@@ -62,8 +66,16 @@ internal fun LayoutKit.periodTable(top: Float): Float {
 private fun LayoutKit.rowOf(
     period: ReportPeriod,
     number: String,
+): TableRow = periodRow(period, number, report.generatedOn, texts)
+
+/** The words of one line of the table of periods; the screen writes the same ones. [number] is the week's, or a dash. */
+internal fun periodRow(
+    period: ReportPeriod,
+    number: String,
+    generatedOn: LocalDate,
+    texts: ReportTexts,
 ): TableRow {
-    val outcome = period.outcome(report.generatedOn)
+    val outcome = period.outcome(generatedOn)
     val resultText = if (outcome == ReportOutcome.Reached) texts.string(R.string.report_row_reached) else texts.outcome(outcome)
     val goal =
         when {

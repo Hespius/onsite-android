@@ -119,6 +119,16 @@ internal class ReportPdfLayoutTest : ReportPdfTestBase() {
         assertLayoutInBothLanguagesAndFontScales(ReportFixtures.weeklySixWeeksEveryDay)
 
     @Test
+    fun novemberWithAWeeklyGoalInProgressOnThe30thAndAVisitEveryDayFitsTheA4Page() {
+        val report = ReportFixtures.weeklyNovemberInProgressEveryDay
+        assertTrue(report.inProgress)
+        assertEquals(6, report.periods.size)
+        assertEquals(3, report.holidays.size)
+        assertEquals(30, report.detectedDays.size + report.manualDays.size)
+        assertLayoutInBothLanguagesAndFontScales(report)
+    }
+
+    @Test
     fun theWorstCaseKeepsTheWholeTableOfSixWeeks() {
         for (lang in Lang.entries) {
             val page = page(ReportFixtures.worstCase, lang)

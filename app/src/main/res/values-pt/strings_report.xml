@@ -154,4 +154,33 @@
     <string name="report_weeks_footnote">Semanas inteiras, de segunda a domingo: podem incluir dias dos meses vizinhos. Férias reduzem a meta da semana; folgas e feriados não.</string>
     <string name="report_periods_footnote">Cada linha usa a meta em vigor no seu período. A mesma ida pode contar na semana e no mês. Férias reduzem a meta; folgas e feriados não.</string>
     <string name="report_footer">Gerado pelo Onsite com as idas detectadas pelo celular e as marcadas à mão. Não traz horários nem locais.</string>
+    <string name="report_screen_title">Relatório do mês</string>
+    <string name="report_share">Compartilhar</string>
+    <string name="report_sharing">Gerando o PDF…</string>
+    <string name="report_share_hint">PDF de 1 página, em tamanho A4.</string>
+    <string name="report_choose_month_hint">Escolha um mês com registros para compartilhar.</string>
+    <string name="report_share_failed">Não foi possível gerar o PDF. Tente de novo.</string>
+    <string name="report_share_error_dismiss">Dispensar mensagem</string>
+    <string name="report_empty_title">Nada registrado neste mês.</string>
+    <string name="report_empty_body">Nenhuma ida, férias ou folga marcada em %1$s de %2$d.</string>
+    <string-array name="report_month_names_in_sentence">
+        <item>janeiro</item>
+        <item>fevereiro</item>
+        <item>março</item>
+        <item>abril</item>
+        <item>maio</item>
+        <item>junho</item>
+        <item>julho</item>
+        <item>agosto</item>
+        <item>setembro</item>
+        <item>outubro</item>
+        <item>novembro</item>
+        <item>dezembro</item>
+    </string-array>
+    <string name="report_period_week">Semana %1$d · %2$s</string>
+    <string name="report_locked">O relatório do mês faz parte do Onsite Pro.</string>
+    <string name="report_open_pro">Conhecer o Pro</string>
+    <string name="report_failed">Não foi possível carregar o relatório.</string>
+    <string name="report_retry">Tentar de novo</string>
+    <string name="report_loading">Carregando o relatório</string>
 </resources>

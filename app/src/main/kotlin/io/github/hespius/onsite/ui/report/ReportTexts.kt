@@ -34,6 +34,9 @@ internal class ReportTexts(
     fun monthTitle(month: YearMonth): String =
         string(R.string.report_month_title, resources.getStringArray(R.array.report_month_names)[month.monthValue - 1], month.year)
 
+    /** The month's name as it reads inside a sentence: "setembro" in Portuguese, "September" in English. */
+    fun monthNameInSentence(month: YearMonth): String = resources.getStringArray(R.array.report_month_names_in_sentence)[month.monthValue - 1]
+
     /** For example "22 de dez. de 2026" or "Dec 22, 2026". */
     fun date(date: LocalDate): String =
         string(R.string.report_date_medium, date.dayOfMonth, monthAbbreviation(date), date.year)
