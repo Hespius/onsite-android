@@ -145,6 +145,35 @@ class ProScreenTest {
     }
 
     @Test
+    fun monthlyReportHasItsEnglishAndPortugueseTexts() {
+        val feature = ProFeature.MONTHLY_REPORT
+
+        assertEquals("Monthly report", title(feature, "en"))
+        assertEquals("Make a one-page PDF with the month's visits to send to HR or your manager.", description(feature, "en"))
+        assertEquals("Relatório do mês", title(feature, "pt"))
+        assertEquals("Gere um PDF de uma página com as idas do mês para enviar ao RH ou ao gestor.", description(feature, "pt"))
+    }
+
+    @Test
+    fun monthlyReportIsListedWithTitleAndDescription() {
+        show()
+
+        composeRule.onNodeWithTag(tag(ProFeature.MONTHLY_REPORT)).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText("Monthly report").and(isHeading), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText("Make a one-page PDF", substring = true), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "pt-w411dp-h891dp")
+    fun monthlyReportIsListedInPortuguese() {
+        show()
+
+        composeRule.onNodeWithTag(tag(ProFeature.MONTHLY_REPORT)).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText("Relatório do mês").and(isHeading), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText("Gere um PDF de uma página", substring = true), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun eachFeatureTitleIsAHeading() {
         show()
 

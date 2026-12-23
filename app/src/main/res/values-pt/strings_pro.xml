@@ -7,4 +7,6 @@
     <string name="pro_feature_month_widget_description">Veja todos os dias do mês de uma vez no widget grande.</string>
     <string name="pro_feature_company_color_title">A cor da sua empresa</string>
     <string name="pro_feature_company_color_description">Use a cor da sua empresa no app e no widget.</string>
+    <string name="pro_feature_monthly_report_title">Relatório do mês</string>
+    <string name="pro_feature_monthly_report_description">Gere um PDF de uma página com as idas do mês para enviar ao RH ou ao gestor.</string>
 </resources>
