@@ -15,6 +15,13 @@ sealed interface ColorSource {
             require((argb ushr ALPHA_SHIFT) == OPAQUE_ALPHA) { "Seed color must be opaque" }
         }
     }
+
+    companion object {
+        /** The eight preset accent colors of the appearance screen; the first is the default. */
+        val PRESETS: List<Seed> =
+            listOf(0xFFB8F28B, 0xFF7CC7FF, 0xFFFFB86B, 0xFFF5A3D0, 0xFFC4B5FD, 0xFF5EEAD4, 0xFFFDE047, 0xFFFCA5A5)
+                .map { Seed(it.toInt()) }
+    }
 }
 
 data class Appearance(
@@ -22,7 +29,7 @@ data class Appearance(
     val colorSource: ColorSource,
 ) {
     companion object {
-        val DEFAULT = Appearance(ThemeMode.DARK, ColorSource.Seed(0xFFB8F28B.toInt()))
+        val DEFAULT = Appearance(ThemeMode.DARK, ColorSource.PRESETS.first())
     }
 }
 

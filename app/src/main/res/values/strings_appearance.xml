@@ -22,4 +22,5 @@
     <string name="appearance_save">Save</string>
     <string name="appearance_save_blocked">Fix the color above to save.</string>
     <string name="appearance_save_failed">Could not save. Try again.</string>
+    <string name="appearance_company_locked_hint">Part of Onsite Pro. Tap to see what it includes.</string>
 </resources>

@@ -6,6 +6,7 @@ import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.model.PresenceSession
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.port.output.AppearancePublisher
@@ -20,11 +21,15 @@ import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
+import io.github.hespius.onsite.domain.port.output.PlanSource
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.port.output.PresenceSessionRepository
 import io.github.hespius.onsite.domain.port.output.ProgressPublisher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
@@ -172,8 +177,10 @@ class RecordingNotifier : Notifier {
 
 class RecordingProgressPublisher : ProgressPublisher {
     val published = mutableListOf<ProgressSnapshot>()
+    var failWith: Throwable? = null
 
     override suspend fun publish(snapshot: ProgressSnapshot) {
+        failWith?.let { throw it }
         published += snapshot
     }
 }
@@ -209,8 +216,10 @@ class InMemoryAppearanceRepository(
 
 class RecordingAppearancePublisher : AppearancePublisher {
     val published = mutableListOf<Appearance>()
+    var failWith: Throwable? = null
 
     override suspend fun publish(appearance: Appearance) {
+        failWith?.let { throw it }
         published += appearance
     }
 }
@@ -278,4 +287,47 @@ class InMemoryHolidaySettingsRepository(
         this.enabled.value = enabled
         saves++
     }
+}
+
+/**
+ * Holds a local plan that is there from the first collection, like the real source: it never waits for the network.
+ * PRO by default, so tests written before plans existed keep their meaning. [failWith] makes [observe] throw when collected.
+ */
+class InMemoryPlanSource(
+    initial: Plan = Plan.PRO,
+) : PlanSource {
+    private val state = MutableStateFlow(initial)
+    var failWith: Throwable? = null
+
+    var plan: Plan
+        get() = state.value
+        set(value) {
+            state.value = value
+        }
+
+    override fun observe(): Flow<Plan> =
+        flow {
+            failWith?.let { throw it }
+            emitAll(state)
+        }
+}
+
+/**
+ * A plan source that, unlike [InMemoryPlanSource], delivers every value it is given, equal to the last or not.
+ * It replays the last value to a new collector, so it also works with `first()`. Starts on [initial].
+ */
+class RepeatingPlanSource(
+    initial: Plan = Plan.PRO,
+) : PlanSource {
+    private val state = MutableSharedFlow<Plan>(replay = 1, extraBufferCapacity = 64)
+
+    init {
+        state.tryEmit(initial)
+    }
+
+    fun emit(plan: Plan) {
+        check(state.tryEmit(plan))
+    }
+
+    override fun observe(): Flow<Plan> = state
 }

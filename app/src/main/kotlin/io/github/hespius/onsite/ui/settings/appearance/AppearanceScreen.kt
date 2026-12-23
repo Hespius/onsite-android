@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +19,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -83,6 +86,7 @@ private val ThemeModes =
 @Composable
 fun AppearanceRoute(
     onBack: () -> Unit,
+    onOpenPro: () -> Unit,
     viewModel: AppearanceViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -94,6 +98,7 @@ fun AppearanceRoute(
             onPreset = viewModel::selectPreset,
             onHexChange = viewModel::setHex,
             onSave = { viewModel.save() },
+            onOpenPro = onOpenPro,
         )
     AppearanceScreen(state, callbacks, onBack, wallpaperSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
 }
@@ -172,7 +177,7 @@ private fun ColorSection(
         OnsiteCard(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.appearance_presets), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Column(Modifier.padding(top = OnsiteSpacing.sm), verticalArrangement = Arrangement.spacedBy(OnsiteSpacing.xs)) {
-                AppearancePresets.chunked(PRESETS_PER_ROW).forEach { row ->
+                ColorSource.PRESETS.map { it.argb }.chunked(PRESETS_PER_ROW).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         row.forEach { seed ->
                             PresetSwatch(seed, selected = (source as? ColorSource.Seed)?.argb == seed, onClick = { callbacks.onPreset(seed) })
@@ -182,14 +187,43 @@ private fun ColorSection(
             }
         }
     }
-    OnsiteCard(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.appearance_company), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        HexColorField(
-            value = state.hex,
-            isError = state.hexInvalid,
-            onValueChange = callbacks.onHexChange,
-            modifier = Modifier.padding(top = OnsiteSpacing.sm),
-        )
+    if (state.companyColorLocked) {
+        LockedCompanyColor(callbacks.onOpenPro)
+    } else {
+        OnsiteCard(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.appearance_company), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            HexColorField(
+                value = state.hex,
+                isError = state.hexInvalid,
+                onValueChange = callbacks.onHexChange,
+                modifier = Modifier.padding(top = OnsiteSpacing.sm),
+            )
+        }
+    }
+}
+
+/** Stands in for the hex field on the standard plan: one button that opens the Onsite Pro screen. */
+@Composable
+private fun LockedCompanyColor(onOpenPro: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    OnsiteCard(Modifier.fillMaxWidth(), padding = OnsiteSpacing.sm) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = OnsiteSizes.touchTarget)
+                .clickable(role = Role.Button, onClick = onOpenPro)
+                .padding(horizontal = OnsiteSpacing.sm)
+                .testTag("appearance_company_locked"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md),
+        ) {
+            Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.onSurfaceVariant)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.appearance_company), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                Text(stringResource(R.string.appearance_company_locked_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant)
+        }
     }
 }
 
@@ -436,5 +470,13 @@ private fun AppearanceScreenCompanyColorPreview() {
 private fun AppearanceScreenInvalidHexPreview() {
     OnsitePreview {
         AppearanceScreen(AppearanceUiState(hex = "#E3", hexInvalid = true), AppearanceCallbacks(), onBack = {}, wallpaperSupported = true)
+    }
+}
+
+@OnsitePreviews
+@Composable
+private fun AppearanceScreenCompanyColorLockedPreview() {
+    OnsitePreview {
+        AppearanceScreen(AppearanceUiState(companyColorLocked = true), AppearanceCallbacks(), onBack = {}, wallpaperSupported = true)
     }
 }

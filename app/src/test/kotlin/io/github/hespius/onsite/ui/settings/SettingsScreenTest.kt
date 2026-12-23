@@ -27,12 +27,14 @@ import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeCheckDetection
 import io.github.hespius.onsite.ui.fake.FakeConfigureOffice
 import io.github.hespius.onsite.ui.fake.FakeManageGoalRules
 import io.github.hespius.onsite.ui.fake.FakeManageHolidays
 import io.github.hespius.onsite.ui.fake.FakeManagePreferences
+import io.github.hespius.onsite.ui.fake.FakeObservePlan
 import io.github.hespius.onsite.ui.theme.OnsiteTheme
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -182,12 +184,13 @@ class SettingsScreenTest {
     private fun showWithViewModel(holidays: ManageHolidays) {
         val viewModel =
             SettingsViewModel(
-                FakeConfigureOffice(),
-                FakeManageGoalRules(),
-                FakeManagePreferences(),
-                holidays,
-                FakeCheckDetection(),
-                Clock.fixed(Instant.parse("2026-12-16T11:00:00Z"), ZoneId.of("UTC")),
+                configureOffice = FakeConfigureOffice(),
+                manageGoalRules = FakeManageGoalRules(),
+                managePreferences = FakeManagePreferences(),
+                manageHolidays = holidays,
+                checkDetection = FakeCheckDetection(),
+                clock = Clock.fixed(Instant.parse("2026-12-16T11:00:00Z"), ZoneId.of("UTC")),
+                observePlan = FakeObservePlan(),
             )
         composeRule.setContent {
             OnsiteTheme {
@@ -295,6 +298,128 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithTag("settings_row_office").assertIsDisplayed()
         composeRule.onNodeWithTag(holidaysTag).performScrollTo().assertIsDisplayed()
+    }
+
+    // ---- Pro plan (T6): SettingsUiState.showPro, SettingsCallbacks.onOpenPro, row tag "settings_row_pro", title "Onsite Pro" ----
+
+    private val proTag = "settings_row_pro"
+
+    @Test
+    fun proRowIsShownWithItsTitleWhenShowProIsOn() {
+        show(full.copy(showPro = true))
+
+        composeRule.onNodeWithTag(proTag).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText("Onsite Pro").and(hasAnyAncestor(hasTestTag(proTag)))).assertIsDisplayed()
+    }
+
+    @Test
+    fun proRowDoesNotExistWhenShowProIsOff() {
+        show(full.copy(showPro = false))
+
+        composeRule.onNodeWithTag(proTag).assertDoesNotExist()
+        composeRule.onNodeWithText("Onsite Pro").assertDoesNotExist()
+    }
+
+    @Test
+    fun proRowDoesNotExistInTheDefaultState() {
+        show(SettingsUiState())
+
+        composeRule.onNodeWithTag(proTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingTheProRowOpensProOnce() {
+        var opened = 0
+        show(full.copy(showPro = true), SettingsCallbacks(onOpenPro = { opened++ }))
+
+        composeRule.onNodeWithTag(proTag).performScrollTo().performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun tappingTheProTitleOpensPro() {
+        var opened = 0
+        show(full.copy(showPro = true), SettingsCallbacks(onOpenPro = { opened++ }))
+
+        composeRule.onNodeWithText("Onsite Pro", useUnmergedTree = true).performScrollTo().performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun proRowIsAtLeast48dpTall() {
+        show(full.copy(showPro = true))
+
+        composeRule.onNodeWithTag(proTag).performScrollTo().assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun theOtherRowsStillCallTheirCallbacksWhenProIsShown() {
+        val calls = mutableListOf<String>()
+        show(
+            full.copy(showPro = true),
+            SettingsCallbacks(onOpenOffice = { calls += "office" }, onOpenPro = { calls += "pro" }),
+        )
+
+        composeRule.onNodeWithTag("settings_row_office").performScrollTo().performClick()
+
+        assertEquals(listOf("office"), calls)
+    }
+
+    @Test
+    fun theProRowAppearsAndDisappearsWithThePlanWhileSettingsIsOpen() {
+        val plans = FakeObservePlan(Plan.PRO)
+        val viewModel =
+            SettingsViewModel(
+                configureOffice = FakeConfigureOffice(),
+                manageGoalRules = FakeManageGoalRules(),
+                managePreferences = FakeManagePreferences(),
+                manageHolidays = FakeManageHolidays(),
+                checkDetection = FakeCheckDetection(),
+                clock = Clock.fixed(Instant.parse("2026-12-16T11:00:00Z"), ZoneId.of("UTC")),
+                observePlan = plans,
+            )
+        composeRule.setContent {
+            OnsiteTheme {
+                val state by viewModel.state.collectAsState()
+                SettingsScreen(state, SettingsCallbacks())
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(proTag).assertDoesNotExist()
+
+        plans.emit(Plan.STANDARD)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(proTag).performScrollTo().assertIsDisplayed()
+
+        plans.emit(Plan.PRO)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(proTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun theProRowNeverShowsWhileThePlanIsNotKnown() {
+        val viewModel =
+            SettingsViewModel(
+                configureOffice = FakeConfigureOffice(),
+                manageGoalRules = FakeManageGoalRules(),
+                managePreferences = FakeManagePreferences(),
+                manageHolidays = FakeManageHolidays(),
+                checkDetection = FakeCheckDetection(),
+                clock = Clock.fixed(Instant.parse("2026-12-16T11:00:00Z"), ZoneId.of("UTC")),
+                observePlan = FakeObservePlan(initial = null),
+            )
+        composeRule.setContent {
+            OnsiteTheme {
+                val state by viewModel.state.collectAsState()
+                SettingsScreen(state, SettingsCallbacks())
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("settings_row_office").assertIsDisplayed()
+        composeRule.onNodeWithTag(proTag).assertDoesNotExist()
     }
 }
 

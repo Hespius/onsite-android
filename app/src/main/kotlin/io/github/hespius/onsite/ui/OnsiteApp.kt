@@ -20,6 +20,7 @@ import io.github.hespius.onsite.ui.settings.detection.DetectionRoute
 import io.github.hespius.onsite.ui.settings.notifications.NotificationsRoute
 import io.github.hespius.onsite.ui.settings.office.OfficeRoute
 import io.github.hespius.onsite.ui.settings.privacy.PrivacyScreen
+import io.github.hespius.onsite.ui.settings.pro.ProScreen
 import io.github.hespius.onsite.ui.setup.SetupRoute
 
 /**
@@ -48,15 +49,16 @@ fun OnsiteApp(
                 },
                 home = { onOpenGoals, _, onOpenDetection, onOpenOffice -> HomeScreen(onOpenGoals, onOpenDetection, onOpenOffice) },
                 calendar = { modifier -> CalendarRoute(modifier) },
-                settings = { office, goals, notifications, appearance, privacy, detection, modifier ->
-                    SettingsRoute(office, goals, notifications, appearance, privacy, detection, modifier)
+                settings = { office, goals, notifications, appearance, privacy, detection, pro, modifier ->
+                    SettingsRoute(office, goals, notifications, appearance, privacy, detection, pro, modifier)
                 },
                 goals = { onBack -> GoalsRoute(onBack) },
                 office = { onBack -> OfficeRoute(onBack) },
                 notifications = { onBack -> NotificationsRoute(onBack) },
                 privacy = { onBack -> PrivacyScreen(onBack) },
-                appearance = { onBack -> AppearanceRoute(onBack) },
+                appearance = { onBack, onOpenPro -> AppearanceRoute(onBack, onOpenPro) },
                 detection = { onBack -> DetectionRoute(onBack) },
+                pro = { onBack -> ProScreen(onBack) },
             )
         }
 

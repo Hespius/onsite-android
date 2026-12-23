@@ -8,6 +8,7 @@ import io.github.hespius.onsite.domain.model.Holiday
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PeriodProgress
+import io.github.hespius.onsite.domain.model.Plan
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.domain.model.isWorkday
 import io.github.hespius.onsite.domain.policy.BehindSchedulePolicy
@@ -18,6 +19,7 @@ import io.github.hespius.onsite.domain.port.input.ManageGoalRules
 import io.github.hespius.onsite.domain.port.input.ManageHolidays
 import io.github.hespius.onsite.domain.port.input.ManagePreferences
 import io.github.hespius.onsite.domain.port.input.ObserveDays
+import io.github.hespius.onsite.domain.port.input.ObservePlan
 import io.github.hespius.onsite.domain.port.input.ObserveProgress
 import io.github.hespius.onsite.domain.port.output.DayRecordRepository
 import io.github.hespius.onsite.domain.port.output.GeofenceRegistrar
@@ -25,6 +27,7 @@ import io.github.hespius.onsite.domain.port.output.GoalRuleRepository
 import io.github.hespius.onsite.domain.port.output.HolidaySettingsRepository
 import io.github.hespius.onsite.domain.port.output.Notifier
 import io.github.hespius.onsite.domain.port.output.OfficeRepository
+import io.github.hespius.onsite.domain.port.output.PlanSource
 import io.github.hespius.onsite.domain.port.output.PreferencesRepository
 import io.github.hespius.onsite.domain.service.ProgressService
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +35,12 @@ import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
+
+class ObservePlanService(
+    private val plans: PlanSource,
+) : ObservePlan {
+    override fun current(): Flow<Plan> = plans.observe()
+}
 
 class ObserveProgressService(
     private val progress: ProgressService,
