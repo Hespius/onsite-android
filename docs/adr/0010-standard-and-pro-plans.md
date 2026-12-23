@@ -14,6 +14,7 @@ The author plans to sell a Pro plan on Google Play, and wants more Pro features 
 - **Pro features today:**
   - `MONTH_WIDGET`: the whole month in the 4x2 widget. On standard, the widget shows the count over the full width. The widget adapter does not know about plans; `ObserveProgress` still returns the whole month.
   - `COMPANY_COLOR`: a custom seed color. The 8 presets and the wallpaper colors stay free.
+  - `MONTHLY_REPORT`: the monthly report as a PDF to share. `ObserveMonthlyReportService` returns no data on standard. See [ADR 0012](0012-monthly-report-pdf.md).
 - **A stored company color is kept on standard.** The app shows the default color with the same theme mode, the repository is not changed, and the color comes back with Pro, unless the user saves another preset or the wallpaper colors on the standard plan. This also holds after a theme-only change: saving only the theme mode on standard does not erase the stored color. Saving the default color keeps the stored one too, because the service cannot tell that choice from a theme-only change.
 - **`PlanSource` emits at once** from a local value and never waits for the network. A store or network error never ends the flow: it falls back to the last known plan.
 - **Publications run one at a time** (a lock in `ProgressService`), so the last one carries the latest data.

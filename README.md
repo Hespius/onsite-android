@@ -22,10 +22,11 @@ Hybrid work policies say things like "8 days a month at the office" or "3 days a
 - **Goals**: add and review dated rules, with the rule in force highlighted.
 - **Settings**: a detection status block and a **Detection** screen that lists each check (location, all-the-time location, notifications, battery, unused-app restrictions) with a *Fix* button per item, and explains why background location is needed. A switch turns the Brazilian national holidays on or off (on by default).
 - **Appearance**: dark, light or follow the system; 8 presets; wallpaper colors on Android 12+; a custom company color in hex (a Pro feature).
-- **Standard and Pro**: everything in this list is in the standard plan, except the two Pro features: the whole month in the large widget and the company color. Pro is not on sale yet, and the GitHub build includes everything. See [ADR 0010](docs/adr/0010-standard-and-pro-plans.md).
+- **Monthly report**: a one-page A4 PDF of a month, opened from the Calendar and made on the device. It shows visits, the goal and outcome per period, vacation, days off and national holidays. It has no times, sessions, office location or visits removed by hand. You choose whether to share it, through the Android share sheet (a Pro feature).
+- **Standard and Pro**: everything in this list is in the standard plan, except the three Pro features: the whole month in the large widget, the company color and the monthly report. Pro is not on sale yet, and the GitHub build includes everything. See [ADR 0010](docs/adr/0010-standard-and-pro-plans.md).
 - **First-run setup**: pick the office, read why background location is needed, and grant the permissions.
 - **Gentle nudges**: a notification when a visit is registered, and a warning on workdays when the goal is at risk.
-- **Private by design**: no internet permission, no account, no backup. Your location history never leaves the phone.
+- **Private by design**: no internet permission, no account, no backup. The app never sends anything by itself, and your location history never leaves the phone. Only the monthly report can be shared, by you, when you want.
 - English and Brazilian Portuguese.
 
 ## Architecture
@@ -93,7 +94,7 @@ Releases: pushing a `v*` tag builds a signed APK and attaches it to a GitHub rel
 
 Onsite needs your location to work, so it was built to keep it:
 
-- The app has **no `INTERNET` permission** (it is removed from the merged manifest), so it cannot send anything anywhere.
+- The app has **no `INTERNET` permission** (it is removed from the merged manifest), so it never sends anything by itself. The only way data leaves the phone is when you share a monthly report PDF, through the share sheet.
 - Data lives only in the app's local database. Android cloud backup and device-to-device transfer are disabled.
 - No account, no analytics, no ads.
 
@@ -124,10 +125,11 @@ Políticas de trabalho híbrido pedem coisas como "8 idas por mês" ou "3 por se
 - **Metas**: regras com data de início, com a regra em vigor destacada.
 - **Ajustes** com o status da detecção e a tela **Detecção**, que lista cada item (localização, localização o tempo todo, notificações, bateria, restrições de apps não usados) com um botão **Corrigir** e explica por que a localização em segundo plano é necessária. Uma chave liga ou desliga os feriados nacionais (Brasil), ligada por padrão.
 - **Aparência**: escuro, claro ou do sistema; 8 temas prontos; cores do papel de parede no Android 12+; cor da empresa em hexadecimal (recurso Pro).
-- **Padrão e Pro**: tudo nesta lista faz parte do plano padrão, exceto os dois recursos Pro: o mês inteiro no widget grande e a cor da empresa. O Pro ainda não está à venda, e a versão do GitHub inclui tudo. Veja o [ADR 0010](docs/adr/0010-standard-and-pro-plans.md).
+- **Relatório do mês**: um PDF de uma página A4 com o resumo de um mês, aberto pelo Calendário e feito no próprio celular. Mostra idas, a meta e o resultado de cada período, férias, folgas e feriados nacionais. Não tem horários, sessões, local do escritório nem idas removidas à mão. Você decide se compartilha, pela tela de compartilhamento do Android (recurso Pro).
+- **Padrão e Pro**: tudo nesta lista faz parte do plano padrão, exceto os três recursos Pro: o mês inteiro no widget grande, a cor da empresa e o relatório do mês. O Pro ainda não está à venda, e a versão do GitHub inclui tudo. Veja o [ADR 0010](docs/adr/0010-standard-and-pro-plans.md).
 - **Configuração inicial**: escolha o escritório, entenda a localização em segundo plano e conceda as permissões.
 - **Notificações** quando a ida é registrada e quando a meta está em risco.
-- **Privacidade**: sem permissão de internet, sem conta, sem backup. Seu histórico de localização nunca sai do celular.
+- **Privacidade**: sem permissão de internet, sem conta, sem backup. O app nunca envia nada sozinho, e seu histórico de localização nunca sai do celular. Só o relatório do mês pode ser compartilhado, por você, quando quiser.
 
 ### Arquitetura
 
