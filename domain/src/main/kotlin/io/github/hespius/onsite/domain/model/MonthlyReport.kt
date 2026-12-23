@@ -25,3 +25,13 @@ data class MonthlyReport(
     /** National holidays of [month]; empty when the holiday setting is off. */
     val holidays: List<LocalDate>,
 )
+
+/** What the monthly report shows: nothing without the plan's [ProFeature.MONTHLY_REPORT], else the report. */
+sealed interface MonthlyReportResult {
+    /** The plan does not include the report. It carries no data at all. */
+    data object Locked : MonthlyReportResult
+
+    data class Available(
+        val report: MonthlyReport,
+    ) : MonthlyReportResult
+}
