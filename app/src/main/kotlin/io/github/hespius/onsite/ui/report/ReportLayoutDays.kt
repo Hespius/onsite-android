@@ -23,9 +23,9 @@ private const val SWATCH = 12f
 private const val SWATCH_GAP = 8f
 
 /** How one day of the calendar is drawn. Each kind differs by fill or pattern, not only by colour. */
-private enum class DayKind { DETECTED, MANUAL, VACATION, OFF, WEEKDAY, WEEKEND, NEIGHBOUR }
+internal enum class DayKind { DETECTED, MANUAL, VACATION, OFF, WEEKDAY, WEEKEND, NEIGHBOUR }
 
-private class DaySets(
+internal class DaySets(
     report: MonthlyReport,
 ) {
     val detected = report.detectedDays.toSet()

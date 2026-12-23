@@ -136,6 +136,19 @@ internal object ReportFixtures {
     private val endOfAugust = day(9, 30)
     private val everyDayOfSixWeeks = everyDay(day(7, 27), day(9, 6))
 
+    /**
+     * November, a weekly goal of 3, report made on the 30th (the month is still in progress that day): a visit on every day
+     * from Monday 26 October to the 30th, none after it. Six weeks (26 Oct to 6 Dec), the last with 1 visit, and the 3 holidays.
+     */
+    val weeklyNovemberInProgressEveryDay: MonthlyReport =
+        calculator.report(
+            YearMonth.of(2026, 11),
+            day(11, 30),
+            listOf(rule(day(1, 5), 3, Cadence.WEEKLY)),
+            attended(everyDay(day(10, 26), day(11, 30))),
+            holidaysEnabled = true,
+        )
+
     /** August: a monthly goal of 12, then a weekly goal of 3 from Monday 3 August. The month line and 5 weeks, a visit every day. */
     val monthlyThenWeeklyEveryDay: MonthlyReport =
         calculator.report(

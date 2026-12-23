@@ -59,6 +59,10 @@ import io.github.hespius.onsite.domain.usecase.ObserveMonthlyReportService
 import io.github.hespius.onsite.domain.usecase.ObservePlanService
 import io.github.hespius.onsite.domain.usecase.ObserveProgressService
 import io.github.hespius.onsite.domain.usecase.RecordOfficeTransitionService
+import io.github.hespius.onsite.ui.report.PdfReportExporter
+import io.github.hespius.onsite.ui.report.ReportExporter
+import io.github.hespius.onsite.ui.report.ReportPdf
+import io.github.hespius.onsite.ui.report.ReportShare
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -236,4 +240,11 @@ object PlanModule {
         progress: ProgressService,
         appearance: ManageAppearanceService,
     ): ApplyPlan = ApplyPlanService(plans, progress, appearance)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object ReportModule {
+    @Provides
+    fun reportExporter(context: Context): ReportExporter = PdfReportExporter(ReportPdf(context), ReportShare(context))
 }

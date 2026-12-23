@@ -29,3 +29,28 @@ fun SemanticsNodeInteraction.textLayout(): TextLayoutResult? {
     fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
     return layouts.firstOrNull()
 }
+
+/**
+ * Null, or the word that [layout] breaks in the middle. [cutProblem] does not notice it: a text whose word is split over two
+ * lines is still whole. A break is inside a word when the characters on both sides of it are letters or digits.
+ */
+fun wordSplitProblem(layout: TextLayoutResult): String? {
+    val text = layout.layoutInput.text.text
+    for (line in 0 until layout.lineCount - 1) {
+        val end = layout.getLineEnd(line)
+        if (end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()) {
+            val start = text.take(end).indexOfLast { !it.isLetterOrDigit() } + 1
+            val stop = text.indexOfFirst(end) { !it.isLetterOrDigit() }.let { if (it < 0) text.length else it }
+            return "'${text.substring(start, stop)}' is split between line ${line + 1} and ${line + 2} of '$text'"
+        }
+    }
+    return null
+}
+
+private inline fun String.indexOfFirst(
+    from: Int,
+    predicate: (Char) -> Boolean,
+): Int {
+    for (i in from until length) if (predicate(this[i])) return i
+    return -1
+}

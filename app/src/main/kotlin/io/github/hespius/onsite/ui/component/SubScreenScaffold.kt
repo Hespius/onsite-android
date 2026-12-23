@@ -30,7 +30,7 @@ import io.github.hespius.onsite.ui.theme.OnsiteSpacing
 /**
  * Frame of a sub-screen of Settings: back arrow (48dp target), title, and a content column.
  * The column scrolls vertically when [scrollable] is true; pass false when the content has its own
- * scrolling container (e.g. a LazyColumn).
+ * scrolling container (e.g. a LazyColumn). [bottomBar] is fixed under the content and must handle the navigation-bar insets itself.
  */
 @Composable
 fun SubScreenScaffold(
@@ -38,10 +38,11 @@ fun SubScreenScaffold(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     scrollable: Boolean = true,
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollState = rememberScrollState()
-    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background) { padding ->
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background, bottomBar = bottomBar) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = OnsiteSpacing.sm, vertical = OnsiteSpacing.sm),
