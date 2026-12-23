@@ -18,4 +18,5 @@ enum class Plan {
 enum class ProFeature {
     MONTH_WIDGET,
     COMPANY_COLOR,
+    MONTHLY_REPORT,
 }

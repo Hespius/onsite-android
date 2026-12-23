@@ -9,6 +9,7 @@ import io.github.hespius.onsite.domain.usecase.ApplyPlanService
 import io.github.hespius.onsite.domain.usecase.CheckDetectionService
 import io.github.hespius.onsite.domain.usecase.ManageAppearanceService
 import io.github.hespius.onsite.domain.usecase.ManageHolidaysService
+import io.github.hespius.onsite.domain.usecase.ObserveMonthlyReportService
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -42,6 +43,7 @@ class TestEnvironment(
     val progress = ProgressService(days, rules, holidaySettings, plans, publisher, clock)
     val manageHolidays = ManageHolidaysService(holidaySettings, progress)
     val applyPlan = ApplyPlanService(plans, progress, manageAppearance)
+    val observeMonthlyReport = ObserveMonthlyReportService(days, rules, holidaySettings, plans, clock)
 
     suspend fun eightPerMonth() = rules.save(GoalRule(effectiveFrom = LocalDate.of(2026, 1, 1), target = 8, cadence = Cadence.MONTHLY))
 }

@@ -270,6 +270,8 @@ class MonthlyReportCalculatorTest {
         result.generatedOn shouldBe today
         result.detectedDays shouldBe listOf(d(2))
         result.manualDays shouldBe listOf(d(16))
+        // Period visits stay unfiltered, as in ProgressCalculator: the visits after today count too.
+        result.periods shouldBe listOf(ReportPeriod(decMonth, visits = 4, target = 8))
     }
 
     @Test

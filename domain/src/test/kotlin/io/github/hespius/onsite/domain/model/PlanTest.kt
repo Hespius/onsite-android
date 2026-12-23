@@ -12,6 +12,12 @@ class PlanTest {
     }
 
     @Test
+    fun `the monthly report belongs to the pro plan only`() {
+        Plan.STANDARD.includes(ProFeature.MONTHLY_REPORT) shouldBe false
+        Plan.PRO.includes(ProFeature.MONTHLY_REPORT) shouldBe true
+    }
+
+    @Test
     fun `the pro plan includes every pro feature`() {
         ProFeature.entries.filterNot { Plan.PRO.includes(it) } shouldBe emptyList()
     }

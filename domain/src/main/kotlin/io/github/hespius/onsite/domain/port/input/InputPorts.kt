@@ -6,6 +6,7 @@ import io.github.hespius.onsite.domain.model.DayRecord
 import io.github.hespius.onsite.domain.model.DetectionHealth
 import io.github.hespius.onsite.domain.model.GoalRule
 import io.github.hespius.onsite.domain.model.Holiday
+import io.github.hespius.onsite.domain.model.MonthlyReportResult
 import io.github.hespius.onsite.domain.model.NotificationPreferences
 import io.github.hespius.onsite.domain.model.OfficeLocation
 import io.github.hespius.onsite.domain.model.PeriodProgress
@@ -37,6 +38,11 @@ interface ObserveProgress {
     fun current(): Flow<ProgressSnapshot>
 
     fun history(count: Int): Flow<List<PeriodProgress>>
+}
+
+/** The monthly report, behind [io.github.hespius.onsite.domain.model.ProFeature.MONTHLY_REPORT]. A future month is refused. */
+interface ObserveMonthlyReport {
+    fun observe(month: YearMonth): Flow<MonthlyReportResult>
 }
 
 interface ObserveDays {
