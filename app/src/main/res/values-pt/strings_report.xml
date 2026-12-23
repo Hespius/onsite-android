@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_wordmark">onsite</string>
+    <string name="report_generated_on">Gerado em %1$s</string>
+    <string name="report_title_label">RELATÓRIO DO MÊS</string>
+    <string name="report_month_title">%1$s de %2$d</string>
+    <string name="report_in_progress_badge">Mês em andamento · até %1$s</string>
+    <string name="report_date_medium">%1$d de %2$s de %3$d</string>
+    <string name="report_day_short">%1$s %2$d</string>
+    <string name="report_day_range">%1$s a %2$s</string>
+    <string name="report_holiday_line">%1$s · %2$s</string>
+    <string name="report_period_same_month">%1$d – %2$d %3$s</string>
+    <string name="report_period_two_months">%1$d %2$s – %3$d %4$s</string>
+    <string-array name="report_month_names">
+        <item>Janeiro</item>
+        <item>Fevereiro</item>
+        <item>Março</item>
+        <item>Abril</item>
+        <item>Maio</item>
+        <item>Junho</item>
+        <item>Julho</item>
+        <item>Agosto</item>
+        <item>Setembro</item>
+        <item>Outubro</item>
+        <item>Novembro</item>
+        <item>Dezembro</item>
+    </string-array>
+    <string-array name="report_month_abbreviations">
+        <item>jan.</item>
+        <item>fev.</item>
+        <item>mar.</item>
+        <item>abr.</item>
+        <item>mai.</item>
+        <item>jun.</item>
+        <item>jul.</item>
+        <item>ago.</item>
+        <item>set.</item>
+        <item>out.</item>
+        <item>nov.</item>
+        <item>dez.</item>
+    </string-array>
+    <string-array name="report_weekday_abbreviations">
+        <item>seg</item>
+        <item>ter</item>
+        <item>qua</item>
+        <item>qui</item>
+        <item>sex</item>
+        <item>sáb</item>
+        <item>dom</item>
+    </string-array>
+    <string-array name="report_weekday_initials">
+        <item>S</item>
+        <item>T</item>
+        <item>Q</item>
+        <item>Q</item>
+        <item>S</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
+    <string name="report_label_visits">IDAS NO MÊS</string>
+    <string name="report_label_weeks">SEMANAS COM META ATINGIDA</string>
+    <plurals name="report_of_visits">
+        <item quantity="one">de %1$d ida</item>
+        <item quantity="many">de %1$d idas</item>
+        <item quantity="other">de %1$d idas</item>
+    </plurals>
+    <plurals name="report_of_weeks">
+        <item quantity="one">de %1$d semana</item>
+        <item quantity="many">de %1$d semanas</item>
+        <item quantity="other">de %1$d semanas</item>
+    </plurals>
+    <string name="report_outcome_reached">Meta atingida</string>
+    <string name="report_outcome_reached_all_weeks">Meta atingida em todas as semanas</string>
+    <plurals name="report_outcome_missed_weeks">
+        <item quantity="one">Meta não atingida em %1$d semana</item>
+        <item quantity="many">Meta não atingida em %1$d semanas</item>
+        <item quantity="other">Meta não atingida em %1$d semanas</item>
+    </plurals>
+    <string name="report_outcome_in_progress">Em andamento</string>
+    <plurals name="report_outcome_in_progress_missing">
+        <item quantity="one">Em andamento · falta %1$d</item>
+        <item quantity="many">Em andamento · faltam %1$d</item>
+        <item quantity="other">Em andamento · faltam %1$d</item>
+    </plurals>
+    <plurals name="report_outcome_missed">
+        <item quantity="one">Faltou %1$d</item>
+        <item quantity="many">Faltaram %1$d</item>
+        <item quantity="other">Faltaram %1$d</item>
+    </plurals>
+    <string name="report_outcome_not_started">Não começou</string>
+    <string name="report_outcome_no_target">Férias, sem meta</string>
+    <plurals name="report_note_monthly">
+        <item quantity="one">Meta mensal: %1$d ida.</item>
+        <item quantity="many">Meta mensal: %1$d idas.</item>
+        <item quantity="other">Meta mensal: %1$d idas.</item>
+    </plurals>
+    <plurals name="report_note_monthly_adjusted">
+        <item quantity="one">Meta mensal: %1$d idas, ajustada para %2$d por %3$d dia útil de férias.</item>
+        <item quantity="many">Meta mensal: %1$d idas, ajustada para %2$d por %3$d dias úteis de férias.</item>
+        <item quantity="other">Meta mensal: %1$d idas, ajustada para %2$d por %3$d dias úteis de férias.</item>
+    </plurals>
+    <plurals name="report_note_monthly_one_adjusted">
+        <item quantity="one">Meta mensal: 1 ida, ajustada para 0 por %1$d dia útil de férias.</item>
+        <item quantity="many">Meta mensal: 1 ida, ajustada para 0 por %1$d dias úteis de férias.</item>
+        <item quantity="other">Meta mensal: 1 ida, ajustada para 0 por %1$d dias úteis de férias.</item>
+    </plurals>
+    <plurals name="report_note_weekly_visits">
+        <item quantity="one">%1$d ida no mês.</item>
+        <item quantity="many">%1$d idas no mês.</item>
+        <item quantity="other">%1$d idas no mês.</item>
+    </plurals>
+    <plurals name="report_note_weekly_goal">
+        <item quantity="one">Meta semanal: %1$d ida por semana.</item>
+        <item quantity="many">Meta semanal: %1$d idas por semana.</item>
+        <item quantity="other">Meta semanal: %1$d idas por semana.</item>
+    </plurals>
+    <plurals name="report_note_weekly_vacation">
+        <item quantity="one">%1$d semana de férias fica de fora.</item>
+        <item quantity="many">%1$d semanas de férias ficam de fora.</item>
+        <item quantity="other">%1$d semanas de férias ficam de fora.</item>
+    </plurals>
+    <string name="report_note_mixed">A meta mudou neste mês. Veja os períodos abaixo.</string>
+    <string name="report_note_no_goal">Sem meta neste mês.</string>
+    <string name="report_calendar_title">Calendário do mês</string>
+    <string name="report_days_title">Dias do mês</string>
+    <string name="report_group_detected">Idas detectadas (%1$d)</string>
+    <string name="report_group_manual">Idas marcadas à mão (%1$d)</string>
+    <plurals name="report_group_vacation">
+        <item quantity="one">Férias (%1$d dia)</item>
+        <item quantity="many">Férias (%1$d dias)</item>
+        <item quantity="other">Férias (%1$d dias)</item>
+    </plurals>
+    <plurals name="report_group_off">
+        <item quantity="one">Folgas (%1$d dia)</item>
+        <item quantity="many">Folgas (%1$d dias)</item>
+        <item quantity="other">Folgas (%1$d dias)</item>
+    </plurals>
+    <string name="report_group_holidays">Feriados nacionais (%1$d)</string>
+    <string name="report_group_none">nenhum no mês</string>
+    <string name="report_weeks_title">Semanas que tocam o mês</string>
+    <string name="report_periods_title">Períodos de meta do mês</string>
+    <string name="report_col_number">Nº</string>
+    <string name="report_col_period">PERÍODO</string>
+    <string name="report_col_days">DIAS COM IDA</string>
+    <string name="report_col_goal">IDAS / META</string>
+    <string name="report_col_result">RESULTADO</string>
+    <string name="report_row_no_visits">nenhuma ida</string>
+    <string name="report_row_goal">%1$d de %2$d</string>
+    <string name="report_row_goal_base">%1$d de %2$d (base %3$d)</string>
+    <string name="report_row_whole_month">Mês inteiro</string>
+    <string name="report_row_see_days">veja %1$s</string>
+    <string name="report_row_no_goal_base">sem meta (base %1$d)</string>
+    <string name="report_row_reached">Atingida</string>
+    <string name="report_weeks_footnote">Semanas inteiras, de segunda a domingo: podem incluir dias dos meses vizinhos. Férias reduzem a meta da semana; folgas e feriados não.</string>
+    <string name="report_periods_footnote">Cada linha usa a meta em vigor no seu período. A mesma ida pode contar na semana e no mês. Férias reduzem a meta; folgas e feriados não.</string>
+    <string name="report_footer">Gerado pelo Onsite com as idas detectadas pelo celular e as marcadas à mão. Não traz horários nem locais.</string>
+</resources>
