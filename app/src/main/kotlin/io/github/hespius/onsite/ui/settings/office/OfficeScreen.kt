@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -130,32 +131,34 @@ private fun LocationCard(
 ) {
     val colors = MaterialTheme.colorScheme
     OnsiteCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md)) {
-            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = colors.primary)
-            Text(
-                text =
-                    state.office?.let { stringResource(R.string.settings_office_set, it.latitude, it.longitude) }
-                        ?: stringResource(R.string.settings_office_not_set),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurface,
-            )
-        }
-        Button(
-            onClick = callbacks.onUseCurrentLocation,
-            enabled = state.locating != LocatingStatus.LOCATING,
-            shape = RoundedCornerShape(OnsiteRadius.chip),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = OnsiteSizes.touchTarget)
-                    .testTag("office_use_location"),
-        ) {
-            Text(stringResource(R.string.settings_use_current_location))
-        }
-        when (state.locating) {
-            LocatingStatus.LOCATING -> LocatingIndicator()
-            LocatingStatus.FAILED -> LocationError()
-            LocatingStatus.IDLE -> Unit
+        Column(verticalArrangement = Arrangement.spacedBy(OnsiteSpacing.md)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md)) {
+                Icon(Icons.Filled.LocationOn, contentDescription = null, tint = colors.primary)
+                Text(
+                    text =
+                        state.office?.let { stringResource(R.string.settings_office_set, it.latitude, it.longitude) }
+                            ?: stringResource(R.string.settings_office_not_set),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface,
+                )
+            }
+            Button(
+                onClick = callbacks.onUseCurrentLocation,
+                enabled = state.locating != LocatingStatus.LOCATING,
+                shape = RoundedCornerShape(OnsiteRadius.chip),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = OnsiteSizes.touchTarget)
+                        .testTag("office_use_location"),
+            ) {
+                Text(stringResource(R.string.settings_use_current_location))
+            }
+            when (state.locating) {
+                LocatingStatus.LOCATING -> LocatingIndicator()
+                LocatingStatus.FAILED -> LocationError()
+                LocatingStatus.IDLE -> Unit
+            }
         }
     }
 }
@@ -212,7 +215,12 @@ private fun RadiusCard(
                         stateDescription = value
                     }.testTag("office_radius_slider"),
         )
-        Text(stringResource(R.string.office_radius_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Text(
+            stringResource(R.string.office_radius_hint),
+            modifier = Modifier.padding(bottom = OnsiteSpacing.md),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+        )
         FilledTonalButton(
             onClick = callbacks.onSaveRadius,
             enabled = state.office != null && state.radius != state.office.radiusMeters,

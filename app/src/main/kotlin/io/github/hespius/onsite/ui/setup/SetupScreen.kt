@@ -224,7 +224,7 @@ private fun LocationDenied(onOpenAppSettings: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     OnsiteCard(Modifier.fillMaxWidth().testTag("setup_location_denied")) {
         Row(
-            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
+            Modifier.padding(bottom = OnsiteSpacing.md).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
             horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md),
         ) {
             Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = colors.error)
