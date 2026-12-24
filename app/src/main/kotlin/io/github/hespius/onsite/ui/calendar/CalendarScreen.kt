@@ -78,6 +78,7 @@ import io.github.hespius.onsite.ui.component.OnsitePreview
 import io.github.hespius.onsite.ui.component.OnsitePreviews
 import io.github.hespius.onsite.ui.formatLong
 import io.github.hespius.onsite.ui.formatMedium
+import io.github.hespius.onsite.ui.pluralQuantity
 import io.github.hespius.onsite.ui.theme.MarkColors
 import io.github.hespius.onsite.ui.theme.OnsiteRadius
 import io.github.hespius.onsite.ui.theme.OnsiteSizes
@@ -210,9 +211,9 @@ private fun headerCount(
     target: Int?,
 ): String =
     if (target == null) {
-        pluralStringResource(R.plurals.calendar_header_visits, visits, visits)
+        pluralStringResource(R.plurals.calendar_header_visits, pluralQuantity(visits), visits)
     } else {
-        pluralStringResource(R.plurals.calendar_header_goal, target, visits, target)
+        pluralStringResource(R.plurals.calendar_header_goal, pluralQuantity(target), visits, target)
     }
 
 @Composable

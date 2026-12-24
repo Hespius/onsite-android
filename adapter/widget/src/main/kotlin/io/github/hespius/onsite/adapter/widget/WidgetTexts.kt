@@ -34,7 +34,7 @@ internal class WidgetTexts(
     val goalMet: String = context.getString(R.string.widget_goal_met)
 
     /** "visit this month" / "visits this month", without the number: the count is shown apart. */
-    val visitsThisMonth: String = context.resources.getQuantityString(R.plurals.widget_no_goal, state.attended)
+    val visitsThisMonth: String = context.resources.getQuantityString(R.plurals.widget_no_goal, quantity(state.attended))
     val setGoal: String = context.getString(R.string.widget_set_goal)
     val detectionStopped: String = context.getString(R.string.widget_detection_stopped)
     val detectionHint: String = context.getString(R.string.widget_detection_hint)
@@ -82,15 +82,15 @@ internal class WidgetTexts(
     val description: String =
         when {
             !state.canDetect -> "$detectionStopped. $detectionHint"
-            state.target == null -> context.resources.getQuantityString(R.plurals.widget_cd_no_goal, state.attended, state.attended)
+            state.target == null -> context.resources.getQuantityString(R.plurals.widget_cd_no_goal, quantity(state.attended), state.attended)
             else -> {
                 val status = if (state.isGoalMet) goalMet.lowercase(locale) else remaining.orEmpty()
                 if (state.cadence == Cadence.WEEKLY) {
-                    context.resources.getQuantityString(R.plurals.widget_cd_goal_week, state.target, state.attended, state.target, status)
+                    context.resources.getQuantityString(R.plurals.widget_cd_goal_week, quantity(state.target), state.attended, state.target, status)
                 } else {
                     context.resources.getQuantityString(
                         R.plurals.widget_cd_goal_month,
-                        state.target,
+                        quantity(state.target),
                         state.attended,
                         state.target,
                         monthInSentence(state.periodStart),
@@ -103,7 +103,10 @@ internal class WidgetTexts(
     private fun plural(
         @PluralsRes id: Int,
         count: Int,
-    ) = context.resources.getQuantityString(id, count, count)
+    ) = context.resources.getQuantityString(id, quantity(count), count)
+
+    /** The quantity that picks the plural form: 0 is written in the plural, which Portuguese would put with the singular. */
+    private fun quantity(count: Int) = if (count == 0) PLURAL_OTHER else count
 
     private fun monthName(date: LocalDate) = date.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
 
@@ -123,5 +126,6 @@ internal class WidgetTexts(
 
     private companion object {
         const val SEPARATOR = " · "
+        const val PLURAL_OTHER = 2
     }
 }

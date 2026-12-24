@@ -4,11 +4,11 @@ import android.content.Context
 import androidx.annotation.PluralsRes
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.domain.model.Period
+import io.github.hespius.onsite.ui.pluralQuantity
 import java.time.LocalDate
 import java.time.YearMonth
 
 private const val RANGE_MIN_DAYS = 3
-private const val PLURAL_OTHER = 2
 
 /**
  * The words of the monthly report: dates, day lists and outcomes. Dates come from string resources, not from the
@@ -24,12 +24,12 @@ internal class ReportTexts(
         vararg args: Any,
     ): String = context.getString(id, *args)
 
-    /** [count] picks the form. A count of 0 is written in the plural, which Portuguese plural rules would call singular. */
+    /** [count] picks the form, as [pluralQuantity] reads it. */
     fun plural(
         @PluralsRes id: Int,
         count: Int,
         vararg args: Any,
-    ): String = resources.getQuantityString(id, if (count == 0) PLURAL_OTHER else count, *args)
+    ): String = resources.getQuantityString(id, pluralQuantity(count), *args)
 
     fun monthTitle(month: YearMonth): String =
         string(R.string.report_month_title, resources.getStringArray(R.array.report_month_names)[month.monthValue - 1], month.year)

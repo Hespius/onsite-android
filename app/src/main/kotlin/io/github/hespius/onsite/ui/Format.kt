@@ -11,6 +11,12 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** The plural form for a count of 0: any quantity that Portuguese does not put with the singular, as it does 0. */
+private const val PLURAL_OTHER = 2
+
+/** The quantity that picks the plural form for [count]: 0 is written in the plural. */
+fun pluralQuantity(count: Int): Int = if (count == 0) PLURAL_OTHER else count
+
 private val mediumDate: DateTimeFormatter get() = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 fun LocalDate.formatMedium(): String = format(mediumDate)

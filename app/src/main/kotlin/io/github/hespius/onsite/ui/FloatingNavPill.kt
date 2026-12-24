@@ -28,11 +28,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.hespius.onsite.R
 import io.github.hespius.onsite.ui.component.OnsitePreview
@@ -72,6 +75,12 @@ private val IconSize = 22.dp
 private val BadgeSize = 10.dp
 private val BadgeRing = 2.dp
 private val ItemTopInset = 12.dp
+
+/**
+ * The labels stop growing here: three labels share a narrow pill, and larger ones would be cut. The full name stays in the content
+ * description, for TalkBack.
+ */
+private const val MAX_LABEL_FONT_SCALE = 1.3f
 
 internal enum class NavTab(
     val route: String,
@@ -158,15 +167,18 @@ private fun RowScope.NavPillItem(
                     tint = if (selected) colors.onPrimary else colors.onSurfaceVariant,
                 )
             }
-            Text(
-                label,
-                modifier = Modifier.clearAndSetSemantics {},
-                style = MaterialTheme.typography.labelMedium,
-                color = if (selected) colors.onSurface else colors.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, MAX_LABEL_FONT_SCALE))) {
+                Text(
+                    label,
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (badge) {
             Box(

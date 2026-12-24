@@ -61,6 +61,7 @@ import io.github.hespius.onsite.ui.component.SegmentBar
 import io.github.hespius.onsite.ui.component.WeekDay
 import io.github.hespius.onsite.ui.component.WeekStrip
 import io.github.hespius.onsite.ui.label
+import io.github.hespius.onsite.ui.pluralQuantity
 import io.github.hespius.onsite.ui.theme.HeroNumberStyle
 import io.github.hespius.onsite.ui.theme.OnsiteRadius
 import io.github.hespius.onsite.ui.theme.OnsiteSizes
@@ -278,7 +279,7 @@ private fun Count(
             )
         }
         Text(
-            pluralStringResource(R.plurals.home_count_of, if (target == 1) 1 else 2, target),
+            pluralStringResource(R.plurals.home_count_of, pluralQuantity(target), target),
             modifier = Modifier.padding(bottom = OnsiteSpacing.md).testTag("home_count_of"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -322,7 +323,8 @@ private fun LastWeek(days: List<DayVisit>) {
                 context,
                 Formatter(StringBuilder(), locale),
                 first.date.toUtcMillis(),
-                last.date.toUtcMillis(),
+                // An end at midnight is exclusive: the midnight after the last day keeps that day in the range.
+                last.date.plusDays(1).toUtcMillis(),
                 DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
                 UTC,
             ).toString()
