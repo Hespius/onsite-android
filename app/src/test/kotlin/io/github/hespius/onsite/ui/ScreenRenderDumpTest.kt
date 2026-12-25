@@ -4,9 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import io.github.hespius.onsite.domain.model.Appearance
@@ -133,6 +136,15 @@ class ScreenRenderDumpTest(
     }
 
     @Test
+    fun homeTiles() {
+        begin()
+        // To the top of the screen: performScrollTo stops with the tiles under the bottom pill.
+        val top = composeRule.onNodeWithTag("home_tile_remaining").fetchSemanticsNode().positionInRoot.y
+        composeRule.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, top - TILES_TOP) }
+        save("home-tiles")
+    }
+
+    @Test
     fun calendarWithZeroVisits() {
         begin()
         go(Routes.CALENDAR)
@@ -164,13 +176,19 @@ class ScreenRenderDumpTest(
     }
 
     companion object {
+        private const val TILES_TOP = 32f
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun variants(): List<Array<Any>> =
             listOf("en-rUS" to "en", "pt-rBR" to "pt").flatMap { (language, short) ->
-                listOf(Triple("w411dp-h891dp-420dpi", "411dp", 1f), Triple("w320dp-h640dp-xhdpi", "320dp", 2f)).flatMap { (screen, width, scale) ->
+                listOf(
+                    Triple("w411dp-h891dp-420dpi", "411dp", 1f),
+                    Triple("w360dp-h780dp-xxhdpi", "360dp", 1.5f),
+                    Triple("w320dp-h640dp-xhdpi", "320dp", 2f),
+                ).flatMap { (screen, width, scale) ->
                     listOf(ThemeMode.LIGHT, ThemeMode.DARK).map { theme ->
-                        val name = "$short-$width-font${scale.toInt()}-${theme.name.lowercase()}"
+                        val name = "$short-$width-font${scale.toString().removeSuffix(".0")}-${theme.name.lowercase()}"
                         val night = if (theme == ThemeMode.DARK) "night" else "notnight"
                         arrayOf<Any>(name, "$language-${screen.substringBeforeLast('-')}-$night-${screen.substringAfterLast('-')}", scale, theme)
                     }

@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.PluralsRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -33,7 +34,7 @@ class AndroidNotifier
             val target = progress.target
             val text =
                 when {
-                    target == null -> context.getString(R.string.presence_text_no_goal, snapshot.attendedThisMonth)
+                    target == null -> quantityText(R.plurals.presence_text_no_goal, snapshot.attendedThisMonth)
                     progress.isGoalMet -> context.getString(R.string.presence_text_goal_met, progress.attendedDays, target)
                     else -> context.getString(R.string.presence_text_goal, progress.attendedDays, target)
                 }
@@ -45,7 +46,13 @@ class AndroidNotifier
             remainingWorkdays: Int,
         ) {
             val needed = snapshot.current.remaining ?: return
-            val text = context.resources.getQuantityString(R.plurals.behind_text, needed, needed, remainingWorkdays)
+            val workdays =
+                if (remainingWorkdays == 0) {
+                    context.getString(R.string.behind_no_workdays_left)
+                } else {
+                    quantityText(R.plurals.behind_workdays_left, remainingWorkdays)
+                }
+            val text = context.getString(R.string.behind_text, quantityText(R.plurals.behind_visits_needed, needed), workdays)
             notify(CHANNEL_SCHEDULE, ID_SCHEDULE, context.getString(R.string.behind_title), text)
         }
 
@@ -63,6 +70,12 @@ class AndroidNotifier
             val tap = PendingIntent.getActivity(context, 1, link, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             notify(CHANNEL_DETECTION, ID_DETECTION, context.getString(R.string.detection_title), context.getString(text), tap)
         }
+
+        /** [count] in the form of [id] that agrees with it. Portuguese puts 0 with the singular: it is written in the plural. */
+        private fun quantityText(
+            @PluralsRes id: Int,
+            count: Int,
+        ): String = context.resources.getQuantityString(id, if (count == 0) PLURAL_OTHER else count, count)
 
         @SuppressLint("MissingPermission") // checked through areNotificationsEnabled()
         private fun notify(
@@ -121,5 +134,6 @@ class AndroidNotifier
             const val ID_DETECTION = 3
             const val ID_PRESENCE = 1
             const val ID_SCHEDULE = 2
+            const val PLURAL_OTHER = 2
         }
     }

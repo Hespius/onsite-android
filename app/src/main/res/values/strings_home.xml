@@ -3,7 +3,11 @@
     <string name="home_this_week">This week</string>
     <string name="home_no_goal">No goal set yet</string>
     <string name="home_set_goal">Set a goal</string>
-    <string name="home_vacation_adjusted">Target lowered from %1$d because of %2$d vacation days</string>
+    <string name="home_vacation_adjusted">Target lowered from %1$d because of %2$s</string>
+    <plurals name="home_vacation_days">
+        <item quantity="one">%1$d vacation day</item>
+        <item quantity="other">%1$d vacation days</item>
+    </plurals>
     <string name="home_week_of">Week of %1$s</string>
     <string name="home_goal_chip_monthly">Monthly goal</string>
     <string name="home_goal_chip_weekly">Weekly goal</string>

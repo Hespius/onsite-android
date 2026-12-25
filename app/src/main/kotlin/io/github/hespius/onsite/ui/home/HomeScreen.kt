@@ -54,6 +54,7 @@ import io.github.hespius.onsite.domain.model.PeriodProgress
 import io.github.hespius.onsite.domain.model.ProgressSnapshot
 import io.github.hespius.onsite.ui.LocalNavPillClearance
 import io.github.hespius.onsite.ui.component.MetricTile
+import io.github.hespius.onsite.ui.component.MetricTiles
 import io.github.hespius.onsite.ui.component.OnResumeEffect
 import io.github.hespius.onsite.ui.component.OnsiteCard
 import io.github.hespius.onsite.ui.component.SectionHeader
@@ -224,15 +225,23 @@ private fun GoalProgress(
         val baseTarget = progress.baseTarget
         if (baseTarget != null && baseTarget != target) {
             Text(
-                stringResource(R.string.home_vacation_adjusted, baseTarget, progress.vacationWorkdays),
+                stringResource(
+                    R.string.home_vacation_adjusted,
+                    baseTarget,
+                    pluralStringResource(
+                        R.plurals.home_vacation_days,
+                        pluralQuantity(progress.vacationWorkdays),
+                        progress.vacationWorkdays,
+                    ),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(OnsiteSpacing.md)) {
+    MetricTiles {
         val remaining = progress.remaining ?: 0
-        Box(Modifier.weight(1f).testTag("home_tile_remaining")) {
+        Box(Modifier.testTag("home_tile_remaining"), propagateMinConstraints = true) {
             MetricTile(
                 remaining.toString(),
                 stringResource(
@@ -244,14 +253,12 @@ private fun GoalProgress(
                         R.string.home_tile_remaining_other
                     },
                 ),
-                Modifier.fillMaxWidth(),
             )
         }
-        Box(Modifier.weight(1f).testTag("home_tile_workdays")) {
+        Box(Modifier.testTag("home_tile_workdays"), propagateMinConstraints = true) {
             MetricTile(
                 snapshot.remainingWorkdays.toString(),
                 stringResource(if (snapshot.remainingWorkdays == 1) R.string.home_tile_workdays_one else R.string.home_tile_workdays_other),
-                Modifier.fillMaxWidth(),
             )
         }
     }
