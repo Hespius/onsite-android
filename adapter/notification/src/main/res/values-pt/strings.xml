@@ -15,12 +15,24 @@
     <string name="presence_title">Presença registrada hoje</string>
     <string name="presence_text_goal">%1$d de %2$d no período</string>
     <string name="presence_text_goal_met">%1$d de %2$d: meta batida ✓</string>
-    <string name="presence_text_no_goal">%1$d idas neste mês</string>
+    <plurals name="presence_text_no_goal">
+        <item quantity="one">%1$d ida neste mês</item>
+        <item quantity="many">%1$d idas neste mês</item>
+        <item quantity="other">%1$d idas neste mês</item>
+    </plurals>
 
     <string name="behind_title">Atenção à meta</string>
-    <plurals name="behind_text">
-        <item quantity="one">Falta %1$d ida e restam %2$d dias úteis</item>
-        <item quantity="many">Faltam %1$d idas e restam %2$d dias úteis</item>
-        <item quantity="other">Faltam %1$d idas e restam %2$d dias úteis</item>
+    <!-- %1$s: behind_visits_needed; %2$s: behind_workdays_left or behind_no_workdays_left -->
+    <string name="behind_text">%1$s e %2$s</string>
+    <plurals name="behind_visits_needed">
+        <item quantity="one">Falta %1$d ida</item>
+        <item quantity="many">Faltam %1$d idas</item>
+        <item quantity="other">Faltam %1$d idas</item>
     </plurals>
+    <plurals name="behind_workdays_left">
+        <item quantity="one">resta %1$d dia útil</item>
+        <item quantity="many">restam %1$d dias úteis</item>
+        <item quantity="other">restam %1$d dias úteis</item>
+    </plurals>
+    <string name="behind_no_workdays_left">não restam dias úteis</string>
 </resources>

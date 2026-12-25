@@ -15,11 +15,21 @@
     <string name="presence_title">Visit registered today</string>
     <string name="presence_text_goal">%1$d of %2$d in this period</string>
     <string name="presence_text_goal_met">%1$d of %2$d: goal met ✓</string>
-    <string name="presence_text_no_goal">%1$d visits this month</string>
+    <plurals name="presence_text_no_goal">
+        <item quantity="one">%1$d visit this month</item>
+        <item quantity="other">%1$d visits this month</item>
+    </plurals>
 
     <string name="behind_title">Keep an eye on your goal</string>
-    <plurals name="behind_text">
-        <item quantity="one">%1$d more visit needed and %2$d workdays left</item>
-        <item quantity="other">%1$d more visits needed and %2$d workdays left</item>
+    <!-- %1$s: behind_visits_needed; %2$s: behind_workdays_left or behind_no_workdays_left -->
+    <string name="behind_text">%1$s and %2$s</string>
+    <plurals name="behind_visits_needed">
+        <item quantity="one">%1$d more visit needed</item>
+        <item quantity="other">%1$d more visits needed</item>
     </plurals>
+    <plurals name="behind_workdays_left">
+        <item quantity="one">%1$d workday left</item>
+        <item quantity="other">%1$d workdays left</item>
+    </plurals>
+    <string name="behind_no_workdays_left">no workdays left</string>
 </resources>
